@@ -44,6 +44,11 @@ yarn-error.log
 testem.log
 /typings
 
+# Configuração local com segredos (o modelo versionado é .env.example)
+.env
+.env.*
+!.env.example
+
 # System Files
 .DS_Store
 Thumbs.db

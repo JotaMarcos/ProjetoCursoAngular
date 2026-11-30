@@ -4,5 +4,7 @@
 
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:3100/api'
+  // Mesma origem também em desenvolvimento: o ng serve repassa /api via proxy.conf.json,
+  // o que permite cookie de sessão SameSite=Strict sem CORS.
+  apiUrl: '/api'
 };

@@ -1,0 +1,9 @@
+.git
+.angular
+.env
+node_modules
+dist
+coverage
+course-manager-server
+docs
+scripts
