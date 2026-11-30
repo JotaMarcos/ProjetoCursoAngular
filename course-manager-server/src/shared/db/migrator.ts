@@ -1,0 +1,33 @@
+import type { Kysely } from 'kysely';
+import { Migrator, type Migration, type MigrationResultSet } from 'kysely/migration';
+
+import * as m0001 from './migrations/0001-extensions.js';
+import * as m0002 from './migrations/0002-users-sessions.js';
+import * as m0003 from './migrations/0003-courses.js';
+import * as m0004 from './migrations/0004-audit-log.js';
+import * as m0005 from './migrations/0005-seed-courses.js';
+
+// Lista explícita em vez de leitura de pasta: funciona igual em src (tsx/Vitest) e em dist.
+// A ordem é a das chaves; uma migration nova sempre entra no fim.
+const MIGRATIONS: Record<string, Migration> = {
+  '0001-extensions': m0001,
+  '0002-users-sessions': m0002,
+  '0003-courses': m0003,
+  '0004-audit-log': m0004,
+  '0005-seed-courses': m0005
+};
+
+export function createMigrator(db: Kysely<any>): Migrator {
+  return new Migrator({
+    db,
+    provider: { getMigrations: async () => MIGRATIONS }
+  });
+}
+
+export function assertMigrationSucceeded({ error, results }: MigrationResultSet): void {
+  const failed = results?.find(result => result.status === 'Error');
+  if (error || failed) {
+    const name = failed ? ` (${failed.migrationName})` : '';
+    throw new Error(`Falha na migration${name}`, { cause: error });
+  }
+}

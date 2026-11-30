@@ -1,0 +1,70 @@
+import { randomUUID } from 'node:crypto';
+
+import express, { type Express } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
+import type { Kysely } from 'kysely';
+import { pinoHttp } from 'pino-http';
+
+import type { ApiEnv } from './config/env.js';
+import { CourseService } from './modules/courses/application/course-service.js';
+import type { ImageFinder } from './modules/courses/application/ports.js';
+import { courseRoutes } from './modules/courses/http/course-routes.js';
+import { PgCourseRepository } from './modules/courses/infrastructure/pg-course-repository.js';
+import { healthRoutes } from './modules/health/health-routes.js';
+import type { Database } from './shared/db/schema.js';
+import { errorHandler, notFoundHandler } from './shared/http/error-handler.js';
+import type { Logger } from './shared/logger.js';
+
+export interface AppDependencies {
+  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE'>;
+  db: Kysely<Database>;
+  logger: Logger;
+  imageFinder: ImageFinder;
+}
+
+const REQUEST_ID = /^[\w-]{1,64}$/;
+
+/** Monta a aplicação com as dependências injetadas (composição raiz; os testes trocam os adaptadores). */
+export function createApp({ env, db, logger, imageFinder }: AppDependencies): Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', env.TRUST_PROXY);
+
+  app.use(pinoHttp({
+    logger,
+    // Reaproveita o id gerado pelo Nginx para correlacionar os dois logs.
+    genReqId: (request, response) => {
+      const incoming = request.headers['x-request-id'];
+      const id = typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
+      response.setHeader('X-Request-Id', id);
+      return id;
+    },
+    serializers: {
+      req: request => ({ id: request.id, method: request.method, url: request.url }),
+      res: response => ({ statusCode: response.statusCode })
+    },
+    autoLogging: { ignore: request => request.url?.startsWith('/api/health') ?? false }
+  }));
+  app.use(helmet());
+
+  app.use('/api/health', healthRoutes(db));
+
+  app.use(rateLimit({
+    windowMs: 60_000,
+    limit: env.RATE_LIMIT_PER_MINUTE,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Muitas requisições. Tente novamente em instantes.' }
+  }));
+  app.use(express.json({ limit: '10kb' }));
+
+  const courses = new CourseService(new PgCourseRepository(db), imageFinder);
+  app.use('/api/courses', courseRoutes(courses));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
