@@ -1,11 +1,14 @@
+// Contrato da API (/api/courses). Campos opcionais chegam como null.
 export class Course {
   id: number;
   name: string;
   imageUrl: string;
   price: number;
-  code: string;
-  duration: number;
+  code: string | null;
+  /** Duração em minutos. */
+  duration: number | null;
   rating: number;
-  releaseDate: string;
+  /** Data no formato YYYY-MM-DD. */
+  releaseDate: string | null;
   description: string;
 }
