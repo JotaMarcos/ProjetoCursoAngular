@@ -1,2 +1,6 @@
-# Scripts shell precisam de LF; com CRLF o bash falha com "$'\r': command not found".
-*.sh text eol=lf
+# LF em todos os arquivos de texto: scripts e configs rodam em containers Linux.
+# Com CRLF o sh falha com "$'\r': command not found".
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
