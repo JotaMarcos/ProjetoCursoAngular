@@ -295,7 +295,7 @@ Controles mapeados para o [OWASP Top 10:2025](https://owasp.org/Top10/2025/) e a
 | **Segredos** | Somente em variáveis de ambiente; `.env` fora do Git; `.env.example` versionado | A04 Cryptographic Failures · CWE-798 |
 | **Containers** | Imagens multi-stage, usuário não root, sistema de arquivos somente leitura, `cap_drop: ALL`, `no-new-privileges` | CWE-250 |
 | **Trilha de auditoria** | Tabela `audit_log` somente inserção, protegida por trigger | A09 Logging and Alerting Failures |
-| **Dependências** | `npm audit` da API: 0 vulnerabilidades | A03 Software Supply Chain Failures |
+| **Dependências** | `npm audit --omit=dev` da API: 0 vulnerabilidades; alertas restantes só em ferramentas de desenvolvimento (ver [Limitações](#️-limitações-conhecidas)) | A03 Software Supply Chain Failures |
 
 Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 
@@ -365,7 +365,11 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 ## ⚠️ Limitações conhecidas
 
 - **Sem autenticação ainda:** qualquer pessoa com acesso à URL pode cadastrar, editar e excluir cursos. As tabelas `users` e `sessions` e as variáveis `ADMIN_*`, `SESSION_TTL_HOURS` e `LOGIN_*` já estão preparadas para o módulo de login, que é o próximo passo. Até lá, não exponha a aplicação publicamente sem outra proteção (ex.: autenticação básica no Nginx ou VPN).
-- **Vulnerabilidade moderada no tooling do frontend:** o `npm audit` aponta `minimatch` (negação de serviço por padrão de glob) dentro do `@angular/cli`. Afeta só o build, não o código entregue ao navegador; a correção exige o Angular 22.
+- **Vulnerabilidade moderada em ferramentas de desenvolvimento:** o `npm audit` aponta o `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), negação de serviço por padrão de glob) em dois lugares, ambos fora do que vai para produção:
+  - no frontend, dentro do `@angular/cli`, usado só no build; a correção exige o Angular 22;
+  - na API, dentro do `@testcontainers/postgresql`, usado só nos testes de integração; a imagem Docker remove as dependências de desenvolvimento (`npm prune --omit=dev`). Não há versão corrigida na linha 9 do `minimatch`, e o `npm audit fix --force` rebaixaria o Testcontainers para a versão 10.
+
+  Os padrões de glob vêm do próprio projeto, nunca do usuário, o que torna o risco aceitável até as dependências publicarem a correção.
 - **Desempenho não medido:** ver [Premissas de capacidade](#premissas-de-capacidade).
 - **Imagens genéricas:** nomes fora de tecnologia (ex.: *"Culinária Italiana"*) podem receber a imagem do artigo geral do tema.
 
