@@ -1,0 +1,12 @@
+# Desenvolvimento: publica o PostgreSQL só em 127.0.0.1 para a API rodar fora do Docker (npm run server).
+# Uso: npm run db:up   (equivale a docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build db migrate)
+services:
+  db:
+    ports:
+      # DEV_DB_PORT no .env evita conflito com um PostgreSQL já instalado na máquina.
+      - "127.0.0.1:${DEV_DB_PORT:-5432}:5432"
+    # A rede "backend" é interna e não publica portas; "dev" permite o acesso local.
+    networks: [backend, dev]
+
+networks:
+  dev:

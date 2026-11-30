@@ -1,0 +1,49 @@
+import { sql } from 'kysely';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+
+import { assertMigrationSucceeded, createMigrator } from '../../src/shared/db/migrator.js';
+import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../support/postgres.js';
+
+let testDb: TestDatabase;
+
+beforeAll(async () => { testDb = await startTestDatabase(); });
+afterAll(async () => { await stopTestDatabase(testDb); });
+
+const tables = async () => (await sql<{ table_name: string }>`
+  SELECT table_name FROM information_schema.tables
+  WHERE table_schema = 'public' AND table_name NOT LIKE 'kysely_%'
+  ORDER BY table_name
+`.execute(testDb.db)).rows.map(row => row.table_name);
+
+test('aplica todas as migrations e carrega os 5 cursos iniciais', async () => {
+  expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'users']);
+  const { count } = await testDb.db.selectFrom('courses').select(eb => eb.fn.countAll<number>().as('count')).executeTakeFirstOrThrow();
+  expect(Number(count)).toBe(5);
+});
+
+test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', async () => {
+  const migrator = createMigrator(testDb.db);
+  for (let i = 0; i < 5; i++) {
+    assertMigrationSucceeded(await migrator.migrateDown());
+  }
+  expect(await tables()).toEqual([]);
+
+  assertMigrationSucceeded(await migrator.migrateToLatest());
+  expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'users']);
+});
+
+test('audit_log aceita somente INSERT', async () => {
+  await sql`INSERT INTO audit_log (action, entity, entity_id) VALUES ('create', 'course', 1)`.execute(testDb.db);
+  await expect(sql`UPDATE audit_log SET entity = 'x'`.execute(testDb.db)).rejects.toThrow(/somente INSERT/);
+  await expect(sql`DELETE FROM audit_log`.execute(testDb.db)).rejects.toThrow(/somente INSERT/);
+});
+
+test('constraints do banco barram dado inválido mesmo sem passar pela API', async () => {
+  const insert = (values: Record<string, unknown>) => testDb.db.insertInto('courses').values({
+    name: 'X', description: 'Y', price: 1, rating: 1, image_url: '/assets/images/x.png', ...values
+  } as never).execute();
+
+  await expect(insert({ rating: 6 })).rejects.toThrow(/check constraint/);
+  await expect(insert({ price: -1 })).rejects.toThrow(/check constraint/);
+  await expect(insert({ code: 'xlf-1212' })).rejects.toThrow(/courses_code_key/);
+});

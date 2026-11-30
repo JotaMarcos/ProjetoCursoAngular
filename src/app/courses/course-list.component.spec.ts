@@ -10,8 +10,8 @@ import { CourseService } from './course.service';
 
 describe('CourseListComponent', () => {
   const courses = [
-    { id: 1, name: 'Angular: CLI', code: 'XLF-1212', rating: 3, price: 1, releaseDate: 'November 2, 2019' },
-    { id: 2, name: 'Angular: Forms', code: 'DWQ-3412', rating: 4, price: 2, releaseDate: 'November 4, 2019' }
+    { id: 1, name: 'Angular: CLI', code: 'XLF-1212', rating: 3, price: 1, releaseDate: '2019-11-02' },
+    { id: 2, name: 'Angular: Forms', code: 'DWQ-3412', rating: 4, price: 2, releaseDate: '2019-11-04' }
   ] as Course[];
 
   let courseService: { retrieveAll: ReturnType<typeof vi.fn>; deleteById: ReturnType<typeof vi.fn> };

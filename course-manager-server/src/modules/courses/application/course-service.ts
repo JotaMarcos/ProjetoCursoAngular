@@ -1,0 +1,45 @@
+import { courseNotFound, type Course, type CourseInput } from '../domain/course.js';
+import type { CourseRepository, ImageFinder } from './ports.js';
+
+export class CourseService {
+  constructor(
+    private readonly repository: CourseRepository,
+    private readonly imageFinder: ImageFinder
+  ) {}
+
+  list(): Promise<Course[]> {
+    return this.repository.list();
+  }
+
+  async get(id: number): Promise<Course> {
+    const course = await this.repository.findById(id);
+    if (!course) {
+      throw courseNotFound(id);
+    }
+    return course;
+  }
+
+  /** Sem imagem informada, busca uma pelo nome do curso; o cadastro nunca falha por causa dela. */
+  async create(input: CourseInput): Promise<Course> {
+    const imageUrl = input.imageUrl || (await this.imageFinder.findFor(input.name));
+    return this.repository.create({ ...input, imageUrl });
+  }
+
+  async update(id: number, input: CourseInput): Promise<Course> {
+    // Apagar a imagem não deixa o curso sem nenhuma: ausente mantém a atual.
+    const changes = input.imageUrl === null ? { ...input, imageUrl: undefined } : input;
+    const course = await this.repository.update(id, changes);
+    if (!course) {
+      throw courseNotFound(id);
+    }
+    return course;
+  }
+
+  async remove(id: number): Promise<Course> {
+    const course = await this.repository.delete(id);
+    if (!course) {
+      throw courseNotFound(id);
+    }
+    return course;
+  }
+}

@@ -6,8 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test",
-    "server": "npm --prefix course-manager-server start",
-    "test:server": "npm --prefix course-manager-server test"
+    "server": "npm --prefix course-manager-server run dev",
+    "test:server": "npm --prefix course-manager-server test",
+    "db:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build db migrate",
+    "db:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down"
   },
   "private": true,
   "engines": {

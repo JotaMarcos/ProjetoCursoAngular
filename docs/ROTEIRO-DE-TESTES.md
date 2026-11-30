@@ -1,4 +1,4 @@
-# 🧪 Roteiro de testes — Course Manager (Git Bash)
+# 🧪 Roteiro de testes: Course Manager (Git Bash)
 
 Este roteiro guia você, passo a passo, na validação completa da aplicação pelo **terminal do Git Bash** no Windows: instalação, testes automatizados, testes da API com `curl`, testes da interface no navegador e build de produção.
 
@@ -7,7 +7,8 @@ Cada teste tem um **ID**, o **comando** e o **resultado esperado**. Marque `[x]`
 | | |
 |---|---|
 | ⏱ **Duração** | ~30 minutos (≈10 min se fizer só as etapas 2 e 4) |
-| 🖥 **Terminais** | 3 janelas do Git Bash — chamadas de **T1**, **T2** e **T3** |
+| 🖥 **Terminais** | 3 janelas do Git Bash, chamadas de **T1**, **T2** e **T3** |
+| 🐳 **Docker** | Docker Desktop aberto: o banco PostgreSQL e os testes de integração rodam em containers |
 | 🌐 **Internet** | Necessária para instalar dependências e para a busca de imagem (API-05) |
 
 ---
@@ -41,25 +42,27 @@ node -v
 npm -v
 git --version
 curl --version | head -1
+docker compose version
 ```
 
 **Esperado:**
-- [ ] `node` → `v20.19` ou superior, `v22.12` ou superior, ou `v24` ou superior
+- [ ] `node` → `v22.12` ou superior, ou `v24` ou superior
 - [ ] `npm` → `10` ou superior
 - [ ] `git` e `curl` exibem uma versão (qualquer uma)
+- [ ] `docker compose` exibe `v2` ou superior
 
 > ❌ Se `node` não for encontrado, instale o Node.js LTS em https://nodejs.org e **abra um novo** Git Bash.
 
 ### PRE-02 · Verificar se as portas estão livres
 
-A API usa a porta **3100** e o app usa a **4200**.
+A API usa a porta **3100**, o app usa a **4200** e o banco de desenvolvimento usa a **5432**.
 
 ```bash
-netstat -ano | grep -E ':(3100|4200) ' | grep LISTENING
+netstat -ano | grep -E ':(3100|4200|5432) ' | grep LISTENING
 ```
 
 **Esperado:**
-- [ ] Nenhuma linha exibida. Se aparecer alguma, veja [Porta já em uso](#porta-já-em-uso-eaddrinuse).
+- [ ] Nenhuma linha exibida. Se aparecer alguma, veja [Porta já em uso](#porta-já-em-uso-eaddrinuse). Se for só a 5432 (um PostgreSQL instalado na máquina), siga em frente e use a porta 5433 no INS-03.
 
 ---
 
@@ -80,7 +83,7 @@ Se já tem, entre na pasta e atualize:
 
 ```bash
 cd /c/workspace/ProjetoCursoAngular   # ajuste para o seu caminho
-git checkout master
+git checkout main
 git pull
 ```
 
@@ -97,8 +100,23 @@ cd course-manager-server && npm ci && cd ..
 ```
 
 **Esperado:**
-- [ ] Ambos terminam com `found 0 vulnerabilities`
+- [ ] A API termina com `found 0 vulnerabilities`
+- [ ] O frontend pode listar vulnerabilidades **moderadas** do `minimatch` dentro do `@angular/cli`; é uma limitação conhecida, descrita no [README](../README.md#️-limitações-conhecidas)
 - [ ] Nenhuma linha começando com `npm error`
+
+### INS-03 · Configurar e subir o banco
+
+```bash
+cp .env.example .env
+cp course-manager-server/.env.example course-manager-server/.env
+npm run db:up
+```
+
+> 💡 Se a porta 5432 estiver ocupada, troque para `DEV_DB_PORT=5433` no `.env` e `PGPORT=5433` em `course-manager-server/.env` antes do `npm run db:up`.
+
+**Esperado:**
+- [ ] Termina com `Container course-manager-migrate-1 Started`
+- [ ] `docker compose logs migrate` mostra as migrations `0001` a `0005` com `"status":"Success"` e a linha `Banco de dados atualizado`
 
 ---
 
@@ -116,17 +134,17 @@ npm test -- --watch=false
 - [ ] `Test Files  9 passed (9)`
 - [ ] `Tests  20 passed (20)`
 
-### AUT-02 · Testes da API (node:test)
+### AUT-02 · Testes da API (Vitest)
 
 ```bash
 npm run test:server
 ```
 
 **Esperado:**
-- [ ] `# pass 26`
-- [ ] `# fail 0`
+- [ ] `Test Files  5 passed (5)`
+- [ ] `Tests  54 passed (54)` (33 unitários e 21 de integração)
 
-> 💡 Esses testes **não precisam** da API rodando nem de internet: as chamadas à Wikipedia são simuladas.
+> 💡 Esses testes **não precisam** da API rodando nem de internet: as chamadas à Wikipedia são simuladas. Os de integração sobem um PostgreSQL próprio e descartável via Testcontainers, por isso o Docker precisa estar aberto.
 
 ---
 
@@ -137,7 +155,7 @@ npm run server
 ```
 
 **Esperado:**
-- [ ] `API-00` · Aparece `Server started at http://127.0.0.1:3100`
+- [ ] `API-00` · Aparece uma linha JSON com `"port":3100` e `"msg":"API iniciada"`
 
 ⚠️ **Deixe o T1 aberto.** A API fica rodando nele até a [etapa 9](#9-encerramento).
 
@@ -152,7 +170,7 @@ cd /c/workspace/ProjetoCursoAngular   # ajuste para o seu caminho
 bash scripts/smoke-test.sh
 ```
 
-O script executa 27 verificações na API — leitura, cadastro, validação, edição, exclusão e segurança — e cria e remove o próprio curso de teste.
+O script executa 27 verificações na API (leitura, cadastro, validação, edição, exclusão e segurança) e cria e remove o próprio curso de teste.
 
 **Esperado:**
 - [ ] `SMK-01` · Todas as linhas com `OK` em verde
@@ -166,7 +184,7 @@ O script executa 27 verificações na API — leitura, cadastro, validação, ed
 
 ### Preparação do terminal
 
-Cole no T3 os dois comandos abaixo. Eles valem **apenas para esta janela** — se abrir outra, cole de novo.
+Cole no T3 os dois comandos abaixo. Eles valem **apenas para esta janela**; se abrir outra, cole de novo.
 
 ```bash
 API=http://127.0.0.1:3100/api/courses
@@ -227,11 +245,11 @@ curl -s -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'E
 EOF
 ```
 
-- [ ] `"id": 6` gerado pelo servidor
+- [ ] `"id"` gerado pelo banco: `6` em um banco novo; depois disso, um número maior, porque o PostgreSQL não reaproveita ids excluídos (inclusive os do teste de fumaça)
 - [ ] Acentos corretos: `"name": "Introdução ao Python"`
 - [ ] `"imageUrl"` preenchido com uma URL `https://...wikimedia.org/...Python-logo...` (pode levar até 2 segundos)
 
-> 💡 Sem internet, o `imageUrl` será `/assets/images/default-course.svg` — também é um resultado **correto**: o cadastro nunca falha por causa da imagem.
+> 💡 Sem internet, o `imageUrl` será `/assets/images/default-course.svg`, que também é um resultado **correto**: o cadastro nunca falha por causa da imagem.
 
 #### API-06 · Campos obrigatórios ausentes
 
@@ -271,7 +289,7 @@ echo '{json quebrado' | curl -s -i -X POST "$API" -H 'Content-Type: application/
 ```
 
 - [ ] Primeira linha: `HTTP/1.1 400 Bad Request`
-- [ ] Última linha: `{"error":"Requisição inválida."}` — **sem** caminhos de arquivo ou stack trace
+- [ ] Última linha: `{"error":"Requisição inválida."}`, **sem** caminhos de arquivo ou stack trace
 
 #### API-10 · Corpo acima do limite (10 KB)
 
@@ -286,12 +304,13 @@ printf '{"name":"X","description":"%s","price":1,"rating":3}' "$(printf '%*s' 20
 
 #### API-11 · Atualizar o curso criado
 
-Use o `id` retornado no API-05 (normalmente `6`).
+Guarde em `ID` o número retornado no API-05:
 
 ```bash
-curl -s -X PUT "$API/6" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+ID=6   # troque pelo id retornado no API-05
+curl -s -X PUT "$API/$ID" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 {
-  "name": "Introdução ao Python — Turma 2",
+  "name": "Introdução ao Python: Turma 2",
   "description": "Fundamentos da linguagem Python",
   "price": 59.9,
   "rating": 5,
@@ -301,7 +320,7 @@ EOF
 ```
 
 - [ ] `"name"` e `"price"` atualizados
-- [ ] `"id": 6` — o `id` enviado no corpo (`1`) é **ignorado**
+- [ ] `"id"` igual ao `ID`: o `id` enviado no corpo (`1`) é **ignorado**
 - [ ] `"imageUrl"` mantido do cadastro
 
 #### API-12 · Atualizar curso inexistente
@@ -319,8 +338,8 @@ EOF
 #### API-13 · Excluir e tentar excluir de novo
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/6"
-curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/6"
+curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/$ID"
+curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/$ID"
 ```
 
 - [ ] Primeira linha `204` (excluído)
@@ -328,15 +347,16 @@ curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/6"
 
 ### 5.5 Segurança HTTP
 
-#### API-14 · CORS
+#### API-14 · Sem CORS (mesma origem)
+
+O app chama a API pela mesma origem (proxy do `ng serve` em desenvolvimento e Nginx em produção), por isso a API não libera CORS para nenhuma outra origem.
 
 ```bash
-echo "--- origem do app:";       curl -s -I -H "Origin: http://localhost:4200" "$API" | grep -i access-control-allow-origin
+echo "--- outra porta:";         curl -s -I -H "Origin: http://localhost:4200" "$API" | grep -i access-control-allow-origin || echo "(bloqueada)"
 echo "--- origem desconhecida:"; curl -s -I -H "Origin: http://site-malicioso.example" "$API" | grep -i access-control-allow-origin || echo "(bloqueada)"
 ```
 
-- [ ] Origem do app: `Access-Control-Allow-Origin: http://localhost:4200`
-- [ ] Origem desconhecida: `(bloqueada)`
+- [ ] As duas linhas exibem `(bloqueada)`
 
 #### API-15 · Cabeçalhos de segurança
 
@@ -367,7 +387,7 @@ No **T3**:
 for i in $(seq 1 7); do curl -s -o /dev/null -w "%{http_code} " "$API"; done; echo
 ```
 
-- [ ] `200 200 200 200 200 429 429` — a partir da 6ª requisição a API bloqueia
+- [ ] `200 200 200 200 200 429 429`: a partir da 6ª requisição a API bloqueia
 
 #### CFG-02 · Busca de imagem desligada
 
@@ -395,9 +415,9 @@ No **T1**, `Ctrl + C` e:
 npm run server
 ```
 
-- [ ] `Server started at http://127.0.0.1:3100`
+- [ ] Linha JSON com `"msg":"API iniciada"`
 
-> 💡 A API guarda os dados **em memória**: cada reinício volta aos 5 cursos iniciais.
+> 💡 Os dados ficam no **PostgreSQL**: reiniciar a API não apaga nada. Para voltar aos 5 cursos iniciais, apague o volume do banco: `docker compose down -v && npm run db:up`.
 
 ---
 
@@ -428,7 +448,7 @@ Abra **http://localhost:4200** no navegador.
 | UI-10 | Acessar `http://localhost:4200/pagina-que-nao-existe` | Mostra **Error 404** | [ ] |
 | UI-11 | `F12` → ícone de celular (*Toggle device toolbar*) → escolher um celular | Aparece o botão ☰; clicar nele abre e fecha o menu. A tabela rola para o lado e o **Cadastrar** fica visível | [ ] |
 | UI-12 | `F12` → aba **Console**, recarregar a página | Nenhum erro em vermelho | [ ] |
-| UI-13 | No **T1**, `Ctrl + C` (para a API) e recarregar a lista | A lista fica vazia e o Console mostra erro de conexão — comportamento esperado sem API. Suba a API de novo com `npm run server` | [ ] |
+| UI-13 | No **T1**, `Ctrl + C` (para a API) e recarregar a lista | A lista fica vazia e o Console mostra erro de conexão, comportamento esperado sem API. Suba a API de novo com `npm run server` | [ ] |
 
 ---
 
@@ -442,15 +462,37 @@ ls dist/course-manager/browser
 - [ ] `BLD-01` · Termina com `Application bundle generation complete`, sem `ERROR` ou `WARNING`
 - [ ] `BLD-02` · A pasta contém `index.html`, `assets/` e arquivos `main-*.js` e `styles-*.css`
 
+### BLD-03 · Pilha completa no Docker (opcional)
+
+Sobe banco, migrations, API e Nginx com HTTPS, como na VPS. Pare antes a API do T1 (`Ctrl + C`) e o banco de desenvolvimento (`npm run db:down`).
+
+```bash
+HTTP_PORT=8080 HTTPS_PORT=8443 docker compose up -d --build --wait
+docker compose ps -a --format '{{.Service}} {{.Status}}'
+curl -sk https://localhost:8443/api/courses/1 | json
+```
+
+- [ ] `db`, `api` e `web` aparecem como `(healthy)` e `migrate` como `Exited (0)`
+- [ ] O curso `"id": 1` é retornado através do Nginx
+- [ ] Ao abrir https://localhost:8443 o navegador avisa sobre o certificado autoassinado; depois de aceitar, a lista de cursos aparece
+
+Para encerrar: `docker compose down`.
+
 ---
 
 ## 9. Encerramento
 
 1. Nos terminais **T1** (API) e **T2** (app), pressione `Ctrl + C`.
-2. Confirme que as portas foram liberadas:
+2. Derrube o banco de desenvolvimento (os dados ficam guardados no volume):
 
 ```bash
-netstat -ano | grep -E ':(3100|4200) ' | grep LISTENING || echo "portas livres"
+npm run db:down
+```
+
+3. Confirme que as portas foram liberadas:
+
+```bash
+netstat -ano | grep -E ':(3100|4200|5433) ' | grep LISTENING || echo "portas livres"   # 5432 fica fora: pode ser um PostgreSQL da máquina
 ```
 
 - [ ] `FIM-01` · Exibe `portas livres`
@@ -476,7 +518,15 @@ A API não está rodando. Confira o T1 e rode `npm run server`.
 
 ### Acentos aparecem como `Introdu��o`
 
-O JSON foi enviado com `-d '...'`. Use o formato com `--data-binary @-` e o bloco `<<'EOF' ... EOF` deste roteiro. Reinicie a API para descartar os dados corrompidos.
+O JSON foi enviado com `-d '...'`. Use o formato com `--data-binary @-` e o bloco `<<'EOF' ... EOF` deste roteiro. Exclua o curso corrompido com `DELETE` (os dados ficam no banco e não somem ao reiniciar a API).
+
+### `ports are not available` na porta 5432 (`npm run db:up`)
+
+Já existe um PostgreSQL instalado na máquina. Use `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `course-manager-server/.env`, e rode `npm run db:up` de novo.
+
+### `Configuração inválida nas variáveis de ambiente` ao subir a API
+
+Falta o arquivo `course-manager-server/.env`. Refaça o [INS-03](#ins-03--configurar-e-subir-o-banco).
 
 ### O comando fica "parado" esperando
 
@@ -512,16 +562,16 @@ A busca usa a Wikipedia e escolhe o artigo cujo título é o assunto do curso. N
 | Etapa | IDs | Resultado | Observações |
 |---|---|:---:|---|
 | Preparação | PRE-01 a PRE-02 | ☐ OK ☐ Falha | |
-| Instalação | INS-01 a INS-02 | ☐ OK ☐ Falha | |
+| Instalação | INS-01 a INS-03 | ☐ OK ☐ Falha | |
 | Testes automatizados | AUT-01 a AUT-02 | ☐ OK ☐ Falha | |
 | Teste de fumaça | SMK-01 a SMK-02 | ☐ OK ☐ Falha | |
-| API — leitura | API-01 a API-04 | ☐ OK ☐ Falha | |
-| API — cadastro | API-05 a API-10 | ☐ OK ☐ Falha | |
-| API — edição e exclusão | API-11 a API-13 | ☐ OK ☐ Falha | |
-| API — segurança | API-14 a API-15 | ☐ OK ☐ Falha | |
+| API: leitura | API-01 a API-04 | ☐ OK ☐ Falha | |
+| API: cadastro | API-05 a API-10 | ☐ OK ☐ Falha | |
+| API: edição e exclusão | API-11 a API-13 | ☐ OK ☐ Falha | |
+| API: segurança | API-14 a API-15 | ☐ OK ☐ Falha | |
 | Configurações | CFG-01 a CFG-03 | ☐ OK ☐ Falha | |
 | Interface | UI-00 a UI-13 | ☐ OK ☐ Falha | |
-| Build | BLD-01 a BLD-02 | ☐ OK ☐ Falha | |
+| Build | BLD-01 a BLD-03 | ☐ OK ☐ Falha | |
 | Encerramento | FIM-01 | ☐ OK ☐ Falha | |
 
 Ao encontrar uma falha, registre: **ID do teste**, **comando executado**, **saída obtida** (copie do terminal) e **o que era esperado**. Abra uma *issue* em https://github.com/JotaMarcos/ProjetoCursoAngular/issues com essas informações.
