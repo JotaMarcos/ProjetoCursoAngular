@@ -4,7 +4,7 @@
 # Outra URL:                API_URL=http://127.0.0.1:4000/api/courses bash scripts/smoke-test.sh
 
 BASE="${API_URL:-http://127.0.0.1:3100/api/courses}"
-ORIGIN_OK="${APP_ORIGIN:-http://localhost:4200}"
+OTHER_ORIGIN="http://localhost:4200"
 BODY="$(mktemp)"
 HEADERS="$(mktemp)"
 trap 'rm -f "$BODY" "$HEADERS"' EXIT
@@ -86,8 +86,9 @@ expect_status "DELETE /courses/$NEW_ID" 204 "$(request DELETE "/$NEW_ID" "")"
 expect_status "DELETE repetido" 404 "$(request DELETE "/$NEW_ID" "")"
 
 echo; echo "${BOLD}5. Segurança HTTP${RESET}"
-request GET "" "" -H "Origin: $ORIGIN_OK" > /dev/null
-[ "$(header access-control-allow-origin)" = "$ORIGIN_OK" ] && ok "CORS libera $ORIGIN_OK" || fail "CORS origem permitida" "cabeçalho: '$(header access-control-allow-origin)'"
+# Front e API na mesma origem (proxy do ng serve e Nginx): a API não libera CORS para ninguém.
+request GET "" "" -H "Origin: $OTHER_ORIGIN" > /dev/null
+[ -z "$(header access-control-allow-origin)" ] && ok "sem CORS para outra origem ($OTHER_ORIGIN)" || fail "CORS liberado" "liberou: $(header access-control-allow-origin)"
 request GET "" "" -H "Origin: http://site-malicioso.example" > /dev/null
 [ -z "$(header access-control-allow-origin)" ] && ok "CORS bloqueia origem desconhecida" || fail "CORS origem bloqueada" "liberou: $(header access-control-allow-origin)"
 [ -z "$(header x-powered-by)" ] && ok "X-Powered-By ausente" || fail "X-Powered-By" "presente: $(header x-powered-by)"
