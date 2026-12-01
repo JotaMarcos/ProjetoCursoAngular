@@ -30,9 +30,9 @@ const withoutGenericWords = (text: string) => text.split(/\s+/).filter(word => w
 
 /** "Angular: Signals" -> ["Angular Signals", "Angular"]; "Introdução ao Python" -> ["Python"]. */
 export function buildQueries(courseName: string): string[] {
-  // –: separador "en dash" comum em títulos de curso.
-  const full = withoutGenericWords(courseName.replace(/[:|\-–]+/g, ' '));
-  const main = withoutGenericWords(courseName.split(/[:|\-–]/)[0] ?? '');
+  // \u2013: separador "en dash" comum em títulos de curso.
+  const full = withoutGenericWords(courseName.replace(/[:|\-\u2013]+/g, ' '));
+  const main = withoutGenericWords(courseName.split(/[:|\-\u2013]/)[0] ?? '');
   const firstWord = main.split(' ')[0] ?? '';
   return [...new Set([full, main, firstWord].filter(Boolean))];
 }

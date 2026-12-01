@@ -1,21 +1,19 @@
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-
 import { sql } from 'kysely';
-import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
-import { createApp } from '../../src/app.js';
 import { up as seedCourses } from '../../src/shared/db/migrations/0005-seed-courses.js';
+import { createUser, login, startTestApp, type TestApp } from '../support/app.js';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../support/postgres.js';
 
 const validCourse = { name: 'Angular: Signals', description: 'Curso de Signals.', price: 19.9, rating: 4 };
 
 let testDb: TestDatabase;
-let server: Server;
+let app: TestApp;
 let baseUrl: string;
+let adminCookie: string;
 let imageSearches: string[];
 
+// As regras de permissão têm testes próprios em auth-api.test.ts; aqui as escritas usam um admin.
 beforeAll(async () => {
   testDb = await startTestDatabase();
   const imageFinder = {
@@ -24,19 +22,14 @@ beforeAll(async () => {
       return 'https://upload.wikimedia.org/fake.png';
     }
   };
-  const app = createApp({
-    env: { TRUST_PROXY: 0, RATE_LIMIT_PER_MINUTE: 10_000 },
-    db: testDb.db,
-    logger: pino({ level: 'silent' }),
-    imageFinder
-  });
-  server = app.listen(0, '127.0.0.1');
-  await new Promise(resolve => server.once('listening', resolve));
-  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+  app = await startTestApp(testDb.db, { imageFinder });
+  baseUrl = app.baseUrl;
+  await createUser(testDb.db, 'admin@cursos.test', 'admin');
+  adminCookie = await login(baseUrl, 'admin@cursos.test');
 });
 
 afterAll(async () => {
-  await new Promise(resolve => server.close(resolve));
+  await app.close();
   await stopTestDatabase(testDb);
 });
 
@@ -52,7 +45,7 @@ type JsonResponse = Omit<Response, 'json'> & { json(): Promise<any> };
 
 const send = (method: string, path: string, body?: unknown): Promise<JsonResponse> => fetch(`${baseUrl}/courses${path}`, {
   method,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
   body: body === undefined ? undefined : (typeof body === 'string' ? body : JSON.stringify(body))
 });
 

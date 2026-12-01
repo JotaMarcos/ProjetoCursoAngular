@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+
+import { AuthService } from './auth/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -8,6 +10,11 @@ import { Component } from '@angular/core';
 })
 export class AppComponent {
   title = 'course-manager';
+
+  constructor() {
+    // Descobre se já existe sessão (cookie) sem atrasar a abertura da lista pública.
+    inject(AuthService).ensureLoaded();
+  }
 
 
   name: string = 'João Marcos';

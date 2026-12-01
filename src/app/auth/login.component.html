@@ -1,0 +1,32 @@
+<div class="row justify-content-center">
+    <div class="col-sm-10 col-md-6 col-lg-4">
+        <h1 class="h3 mb-3">Entrar</h1>
+        <p class="text-body-secondary">Acesso para quem cadastra e edita cursos. A lista de cursos é pública.</p>
+
+        <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+
+        <form #loginForm="ngForm" (ngSubmit)="submit()" novalidate>
+            <div class="mb-3">
+                <label for="email" class="form-label">E-mail</label>
+                <input id="email" name="email" type="email" class="form-control" [(ngModel)]="email" #emailField="ngModel"
+                    required email autocomplete="username" autofocus
+                    [class.is-invalid]="emailField.invalid && emailField.touched"
+                    aria-describedby="email-erro">
+                <div id="email-erro" class="invalid-feedback">Informe um e-mail válido.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="password" class="form-label">Senha</label>
+                <input id="password" name="password" type="password" class="form-control" [(ngModel)]="password" #passwordField="ngModel"
+                    required autocomplete="current-password"
+                    [class.is-invalid]="passwordField.invalid && passwordField.touched"
+                    aria-describedby="senha-erro">
+                <div id="senha-erro" class="invalid-feedback">Informe a senha.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" [disabled]="loginForm.invalid || submitting">
+                {{ submitting ? 'Entrando...' : 'Entrar' }}
+            </button>
+        </form>
+    </div>
+</div>

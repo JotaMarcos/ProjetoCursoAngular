@@ -7,6 +7,15 @@ import type { Kysely } from 'kysely';
 import { pinoHttp } from 'pino-http';
 
 import type { ApiEnv } from './config/env.js';
+import { AuthService } from './modules/auth/application/auth-service.js';
+import type { PasswordHasher } from './modules/auth/application/ports.js';
+import { UserService } from './modules/auth/application/user-service.js';
+import { authRoutes } from './modules/auth/http/auth-routes.js';
+import { sameOriginOnly, sessionCookie, sessionMiddleware } from './modules/auth/http/session.js';
+import { userRoutes } from './modules/auth/http/user-routes.js';
+import { PgSessionStore } from './modules/auth/infrastructure/pg-session-store.js';
+import { PgUserRepository } from './modules/auth/infrastructure/pg-user-repository.js';
+import { ScryptPasswordHasher } from './modules/auth/infrastructure/scrypt-password-hasher.js';
 import { CourseService } from './modules/courses/application/course-service.js';
 import type { ImageFinder } from './modules/courses/application/ports.js';
 import { courseRoutes } from './modules/courses/http/course-routes.js';
@@ -17,16 +26,18 @@ import { errorHandler, notFoundHandler } from './shared/http/error-handler.js';
 import type { Logger } from './shared/logger.js';
 
 export interface AppDependencies {
-  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE'>;
+  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'SESSION_TTL_HOURS' | 'LOGIN_MAX_ATTEMPTS' | 'LOGIN_LOCK_MINUTES' | 'COOKIE_SECURE'>;
   db: Kysely<Database>;
   logger: Logger;
   imageFinder: ImageFinder;
+  /** Os testes injetam parâmetros mais leves; em produção, os da OWASP. */
+  passwordHasher?: PasswordHasher;
 }
 
 const REQUEST_ID = /^[\w-]{1,64}$/;
 
 /** Monta a aplicação com as dependências injetadas (composição raiz; os testes trocam os adaptadores). */
-export function createApp({ env, db, logger, imageFinder }: AppDependencies): Express {
+export function createApp({ env, db, logger, imageFinder, passwordHasher = new ScryptPasswordHasher() }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -59,9 +70,21 @@ export function createApp({ env, db, logger, imageFinder }: AppDependencies): Ex
     message: { error: 'Muitas requisições. Tente novamente em instantes.' }
   }));
   app.use(express.json({ limit: '10kb' }));
+  app.use(sameOriginOnly);
 
-  const courses = new CourseService(new PgCourseRepository(db), imageFinder);
-  app.use('/api/courses', courseRoutes(courses));
+  const users = new PgUserRepository(db);
+  const sessions = new PgSessionStore(db);
+  const auth = new AuthService(users, sessions, passwordHasher, {
+    sessionTtlHours: env.SESSION_TTL_HOURS,
+    maxFailedAttempts: env.LOGIN_MAX_ATTEMPTS,
+    lockMinutes: env.LOGIN_LOCK_MINUTES
+  });
+  const cookie = sessionCookie(env.COOKIE_SECURE);
+  app.use(sessionMiddleware(auth, cookie));
+
+  app.use('/api/auth', authRoutes(auth, cookie));
+  app.use('/api/users', userRoutes(new UserService(users, sessions, passwordHasher)));
+  app.use('/api/courses', courseRoutes(new CourseService(new PgCourseRepository(db), imageFinder)));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,6 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthService } from '../../../auth/auth.service';
 import { CoreModule } from '../../core.module';
 import { NavBarComponent } from './nav-bar.component';
 
@@ -8,8 +11,36 @@ describe('NavBarComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [CoreModule],
-      providers: [provideRouter([])]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     });
+  });
+
+  const links = (element: HTMLElement) => Array.from(element.querySelectorAll('a.nav-link, button.btn')).map(item => item.textContent.trim());
+
+  it('visitante vê Cursos e Entrar', () => {
+    const fixture = TestBed.createComponent(NavBarComponent);
+    fixture.detectChanges();
+    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Entrar']);
+  });
+
+  it('editor vê o e-mail e Sair, sem o menu Usuários', () => {
+    TestBed.inject(AuthService).user.set({ id: 2, email: 'editor@cursos.test', role: 'editor', active: true });
+    const fixture = TestBed.createComponent(NavBarComponent);
+    fixture.detectChanges();
+    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Sair']);
+    expect(fixture.nativeElement.textContent).toContain('editor@cursos.test');
+  });
+
+  it('admin vê Usuários; Sair encerra a sessão na API e limpa o usuário', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.user.set({ id: 1, email: 'admin@cursos.test', role: 'admin', active: true });
+    const fixture = TestBed.createComponent(NavBarComponent);
+    fixture.detectChanges();
+    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Usuários', 'Sair']);
+
+    fixture.componentInstance.logout();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    expect(auth.user()).toBeNull();
   });
 
   it('abre e fecha o menu pelo botão (telas pequenas)', () => {

@@ -1,8 +1,11 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  inject,
   OnInit
 } from '@angular/core';
 
+import { AuthService } from '../auth/auth.service';
 import { Course } from './course';
 import { CourseService } from './course.service';
 
@@ -18,6 +21,10 @@ export class CourseListComponent implements OnInit {
   _courses: Course[] = [];
 
   _filterBy: string = '';
+
+  errorMessage = '';
+
+  readonly auth = inject(AuthService);
 
   constructor(private courseService: CourseService) { }
 
@@ -35,13 +42,17 @@ export class CourseListComponent implements OnInit {
     });
   }
 
+  confirmDelete(course: Course): void {
+    if (window.confirm(`Excluir o curso "${course.name}"? Esta ação não pode ser desfeita.`)) {
+      this.deleteById(course.id);
+    }
+  }
+
   deleteById(courseId: number): void {
+    this.errorMessage = '';
     this.courseService.deleteById(courseId).subscribe({
-      next: () => {
-        console.log('Deleted with sucess');
-        this.retrieveAll();
-      },
-      error: err => console.log('Error', err)
+      next: () => this.retrieveAll(),
+      error: (error: HttpErrorResponse) => this.errorMessage = error.error?.error ?? 'Não foi possível excluir o curso.'
     });
   }
 

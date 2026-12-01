@@ -2,6 +2,8 @@
 
 <hr>
 
+<div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+
 <form #courseForm="ngForm" *ngIf="course">
 
     <p *ngIf="!course.id" class="text-muted">
