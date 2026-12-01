@@ -131,8 +131,8 @@ npm test -- --watch=false
 ```
 
 **Esperado:**
-- [ ] `Test Files  9 passed (9)`
-- [ ] `Tests  20 passed (20)`
+- [ ] `Test Files  14 passed (14)`
+- [ ] `Tests  48 passed (48)`
 
 ### AUT-02 · Testes da API (Vitest)
 
@@ -141,8 +141,8 @@ npm run test:server
 ```
 
 **Esperado:**
-- [ ] `Test Files  5 passed (5)`
-- [ ] `Tests  54 passed (54)` (33 unitários e 21 de integração)
+- [ ] `Test Files  9 passed (9)`
+- [ ] `Tests  98 passed (98)` (56 unitários e 42 de integração)
 
 > 💡 Esses testes **não precisam** da API rodando nem de internet: as chamadas à Wikipedia são simuladas. Os de integração sobem um PostgreSQL próprio e descartável via Testcontainers, por isso o Docker precisa estar aberto.
 
@@ -170,11 +170,11 @@ cd /c/workspace/ProjetoCursoAngular   # ajuste para o seu caminho
 bash scripts/smoke-test.sh
 ```
 
-O script executa 27 verificações na API (leitura, cadastro, validação, edição, exclusão e segurança) e cria e remove o próprio curso de teste.
+O script executa 36 verificações na API (login, leitura, cadastro, validação, edição, exclusão, segurança, CSRF e logout) e cria e remove o próprio curso de teste. Ele entra como administrador usando `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env` da raiz.
 
 **Esperado:**
 - [ ] `SMK-01` · Todas as linhas com `OK` em verde
-- [ ] `SMK-02` · Última linha: `Resultado: 27/27 verificações OK`
+- [ ] `SMK-02` · Última linha: `Resultado: 36/36 verificações OK`
 
 > 💡 Se tiver pressa, as etapas 2 e 4 já validam o essencial. As etapas seguintes mostram cada comportamento em detalhe.
 
@@ -184,15 +184,30 @@ O script executa 27 verificações na API (leitura, cadastro, validação, ediç
 
 ### Preparação do terminal
 
-Cole no T3 os dois comandos abaixo. Eles valem **apenas para esta janela**; se abrir outra, cole de novo.
+Cole no T3 os comandos abaixo. Eles valem **apenas para esta janela**; se abrir outra, cole de novo.
 
 ```bash
 API=http://127.0.0.1:3100/api/courses
+JAR=/tmp/course-manager-cookies.txt
 json() { node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{console.log(JSON.stringify(JSON.parse(s),null,2))}catch{console.log(s)}})'; }
 ```
 
 - `API` guarda o endereço da API.
+- `JAR` é o arquivo onde o `curl` guarda o cookie de sessão, como faria um navegador.
 - `json` formata as respostas para leitura (o Git Bash não traz o `jq`).
+
+### API-00b · Login do administrador
+
+Cadastrar, editar e excluir exigem login. Use o `ADMIN_EMAIL` e o `ADMIN_PASSWORD` do `.env` da raiz:
+
+```bash
+curl -s -c "$JAR" -X POST http://127.0.0.1:3100/api/auth/login -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+{ "email": "admin@example.com", "password": "troque-esta-senha-do-admin" }
+EOF
+```
+
+- [ ] Resposta com `"role": "admin"`
+- [ ] Sem login, o mesmo cadastro do API-05 retorna `401` com `"Faça login para continuar."`
 
 > ⚠️ **Acentos no Git Bash:** JSON com acentos passado com `-d '...'` chega **corrompido** à API (`Introdução` vira `Introdu��o`). Por isso este roteiro envia o corpo pela entrada padrão, com `--data-binary @-` e um bloco `<<'EOF' ... EOF`. Copie esses blocos **inteiros**, até a linha `EOF`.
 
@@ -235,7 +250,7 @@ curl -s -i "$API/abc" | head -1
 #### API-05 · Cadastrar um curso (com imagem automática)
 
 ```bash
-curl -s -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+curl -s -b "$JAR" -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 {
   "name": "Introdução ao Python",
   "description": "Fundamentos da linguagem Python",
@@ -254,7 +269,7 @@ EOF
 #### API-06 · Campos obrigatórios ausentes
 
 ```bash
-curl -s -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+curl -s -b "$JAR" -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 { "name": "Curso incompleto" }
 EOF
 ```
@@ -264,7 +279,7 @@ EOF
 #### API-07 · Tipo inválido e URL maliciosa
 
 ```bash
-curl -s -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+curl -s -b "$JAR" -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 { "name": "X", "description": "d", "price": "dez", "rating": 9, "imageUrl": "javascript:alert(1)" }
 EOF
 ```
@@ -274,7 +289,7 @@ EOF
 #### API-08 · Campos extras são descartados
 
 ```bash
-curl -s -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+curl -s -b "$JAR" -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 { "name": "Docker", "description": "Containers", "price": 10, "rating": 3, "id": 999, "isAdmin": true }
 EOF
 ```
@@ -285,7 +300,7 @@ EOF
 #### API-09 · JSON malformado
 
 ```bash
-echo '{json quebrado' | curl -s -i -X POST "$API" -H 'Content-Type: application/json' --data-binary @- | sed -n '1p;$p'; echo
+echo '{json quebrado' | curl -s -b "$JAR" -i -X POST "$API" -H 'Content-Type: application/json' --data-binary @- | sed -n '1p;$p'; echo
 ```
 
 - [ ] Primeira linha: `HTTP/1.1 400 Bad Request`
@@ -295,7 +310,7 @@ echo '{json quebrado' | curl -s -i -X POST "$API" -H 'Content-Type: application/
 
 ```bash
 printf '{"name":"X","description":"%s","price":1,"rating":3}' "$(printf '%*s' 20000 '' | tr ' ' a)" \
-  | curl -s -o /dev/null -w "%{http_code}\n" -X POST "$API" -H 'Content-Type: application/json' --data-binary @-
+  | curl -s -b "$JAR" -o /dev/null -w "%{http_code}\n" -X POST "$API" -H 'Content-Type: application/json' --data-binary @-
 ```
 
 - [ ] `413`
@@ -308,7 +323,7 @@ Guarde em `ID` o número retornado no API-05:
 
 ```bash
 ID=6   # troque pelo id retornado no API-05
-curl -s -X PUT "$API/$ID" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+curl -s -b "$JAR" -X PUT "$API/$ID" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 {
   "name": "Introdução ao Python: Turma 2",
   "description": "Fundamentos da linguagem Python",
@@ -326,7 +341,7 @@ EOF
 #### API-12 · Atualizar curso inexistente
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" -X PUT "$API/999" -H 'Content-Type: application/json' --data-binary @- <<'EOF'
+curl -s -b "$JAR" -o /dev/null -w "%{http_code}\n" -X PUT "$API/999" -H 'Content-Type: application/json' --data-binary @- <<'EOF'
 { "name": "X", "description": "d", "price": 1, "rating": 3 }
 EOF
 ```
@@ -338,8 +353,8 @@ EOF
 #### API-13 · Excluir e tentar excluir de novo
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/$ID"
-curl -s -o /dev/null -w "%{http_code}\n" -X DELETE "$API/$ID"
+curl -s -b "$JAR" -o /dev/null -w "%{http_code}\n" -X DELETE "$API/$ID"
+curl -s -b "$JAR" -o /dev/null -w "%{http_code}\n" -X DELETE "$API/$ID"
 ```
 
 - [ ] Primeira linha `204` (excluído)
@@ -400,7 +415,7 @@ IMAGE_SEARCH=off npm run server
 No **T3**:
 
 ```bash
-curl -s -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
+curl -s -b "$JAR" -X POST "$API" -H 'Content-Type: application/json' --data-binary @- <<'EOF' | json
 { "name": "Introdução ao Python", "description": "d", "price": 1, "rating": 3 }
 EOF
 ```
@@ -434,6 +449,22 @@ npm start
 
 Abra **http://localhost:4200** no navegador.
 
+### 7.1 Login e perfis
+
+| ID | Ação | Resultado esperado | ✓ |
+|---|---|---|:---:|
+| LOG-01 | Abrir a lista sem login | Lista visível, **sem** Cadastrar, Editar e Delete; no menu aparece **Entrar** | [ ] |
+| LOG-02 | Acessar `http://localhost:4200/course/new` sem login | Vai para a tela **Entrar** | [ ] |
+| LOG-03 | Entrar com o admin e uma senha errada | Alerta *E-mail ou senha inválidos.*; o campo senha é limpo | [ ] |
+| LOG-04 | Entrar com o admin e a senha certa | Volta para `/course/new`; no menu aparecem o e-mail, o perfil **Administrador**, **Usuários** e **Sair** | [ ] |
+| LOG-05 | **Usuários** → criar `editor@example.com`, senha `senha-do-editor-1`, perfil Editor | Mensagem de sucesso e o usuário na tabela; na linha do admin aparece **você** e não há Desativar | [ ] |
+| LOG-06 | **Sair** e entrar como o editor | A lista mostra **Cadastrar** e **Editar**, mas **não** Delete; o menu não mostra **Usuários** | [ ] |
+| LOG-07 | Como editor, acessar `http://localhost:4200/users` | Volta para a lista de cursos | [ ] |
+| LOG-08 | Em outra janela, entrar como admin e **Desativar** o editor; na janela do editor, tentar salvar um curso | A janela do editor vai para **Entrar** (sessão encerrada na hora) | [ ] |
+| LOG-09 | Errar a senha do editor 5 vezes seguidas e depois usar a certa | Continua *E-mail ou senha inválidos.* (conta bloqueada por 15 min); o admin desbloqueia com **Redefinir senha** | [ ] |
+
+### 7.2 Cursos (entre como admin antes)
+
 | ID | Ação | Resultado esperado | ✓ |
 |---|---|---|:---:|
 | UI-01 | Acessar `http://localhost:4200` | Redireciona para `/courses` e mostra a lista com 5 cursos, imagens e estrelas | [ ] |
@@ -444,7 +475,7 @@ Abra **http://localhost:4200** no navegador.
 | UI-06 | Preencher Name `Introdução ao Python`, Price `49.9`, Rating `4.5`, Description `Teste` e clicar **Save** | Volta para a lista; o novo curso aparece **com o logo do Python** | [ ] |
 | UI-07 | Clicar em **Editar** no curso criado, mudar o preço para `59.9` e **Save** | A lista mostra o preço novo; a imagem continua a mesma | [ ] |
 | UI-08 | Clicar em **Editar** e depois em **Back** | Volta para a lista sem alterar nada | [ ] |
-| UI-09 | Clicar em **Delete** no curso criado | O curso some da lista | [ ] |
+| UI-09 | Clicar em **Delete** no curso criado | Pede confirmação; ao confirmar, o curso some da lista | [ ] |
 | UI-10 | Acessar `http://localhost:4200/pagina-que-nao-existe` | Mostra **Error 404** | [ ] |
 | UI-11 | `F12` → ícone de celular (*Toggle device toolbar*) → escolher um celular | Aparece o botão ☰; clicar nele abre e fecha o menu. A tabela rola para o lado e o **Cadastrar** fica visível | [ ] |
 | UI-12 | `F12` → aba **Console**, recarregar a página | Nenhum erro em vermelho | [ ] |
@@ -570,6 +601,7 @@ A busca usa a Wikipedia e escolhe o artigo cujo título é o assunto do curso. N
 | API: edição e exclusão | API-11 a API-13 | ☐ OK ☐ Falha | |
 | API: segurança | API-14 a API-15 | ☐ OK ☐ Falha | |
 | Configurações | CFG-01 a CFG-03 | ☐ OK ☐ Falha | |
+| Login e perfis | LOG-01 a LOG-09 | ☐ OK ☐ Falha | |
 | Interface | UI-00 a UI-13 | ☐ OK ☐ Falha | |
 | Build | BLD-01 a BLD-03 | ☐ OK ☐ Falha | |
 | Encerramento | FIM-01 | ☐ OK ☐ Falha | |

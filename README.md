@@ -39,6 +39,9 @@
 - **Cadastro de cursos** com validação de formulário (template-driven forms).
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
+- **Login e perfis**: a lista é pública; **editor** cadastra e edita; **administrador** também exclui e gerencia usuários.
+- **Tela de usuários** (administrador): criar, mudar perfil, desativar e redefinir senha. Desativar ou trocar a senha encerra as sessões abertas na hora.
+- **Auditoria**: toda criação, edição e exclusão fica registrada com autor, alterações e id da requisição.
 - **Página 404** para rotas inexistentes e redirecionamento da raiz para a lista.
 - **Layout responsivo** com menu colapsável em telas pequenas.
 
@@ -113,6 +116,7 @@ course-manager-server/src/
 │   │   ├── application/           # CourseService e portas (CourseRepository, ImageFinder)
 │   │   ├── infrastructure/        # Adaptadores: PostgreSQL (Kysely) e Wikipedia
 │   │   └── http/                  # Rotas Express e schemas Zod
+│   ├── auth/                      # Login, sessão, perfis, usuários (mesmas camadas)
 │   └── health/                    # /api/health/live e /api/health/ready
 ├── shared/
 │   ├── db/                        # Conexão, schema tipado e migrations 0001 a 0005
@@ -124,6 +128,8 @@ course-manager-server/src/
 
 ### Decisões
 
+As decisões com contexto e consequências estão em [`docs/adr/`](docs/adr/README.md). Resumo:
+
 | Decisão | Motivo |
 |---|---|
 | Monólito modular com portas e adaptadores | Um único domínio e porte pequeno não justificam serviços separados; o domínio é testado com dublês, sem banco. |
@@ -132,6 +138,8 @@ course-manager-server/src/
 | Restrições no banco iguais às da API | `CHECK`, `UNIQUE` e tipos repetem a validação: o banco é a última barreira. |
 | Front e API na mesma origem | Em produção pelo Nginx e em desenvolvimento pelo [`proxy.conf.json`](proxy.conf.json); dispensa CORS e prepara o cookie de sessão `SameSite=Strict`. |
 | Containers somente leitura, sem capabilities e sem root | Reduz o impacto de uma eventual invasão. |
+| Sessão no servidor com cookie, em vez de JWT ([0003](docs/adr/0003-sessao-no-servidor-com-cookie.md)) | Logout, desativação e troca de senha cortam o acesso na hora; o token não fica acessível ao JavaScript. |
+| Senha com scrypt nativo ([0004](docs/adr/0004-hash-de-senha-com-scrypt.md)) | Aceito pela OWASP e sem dependência compilada, o que mantém a imagem portável. |
 
 ### Premissas de capacidade
 
@@ -160,6 +168,8 @@ Acesse **https://localhost**. No primeiro start o Nginx gera um certificado auto
 
 > Se as portas 80 e 443 estiverem ocupadas, defina `HTTP_PORT` e `HTTPS_PORT` no `.env`.
 
+**Primeiro acesso:** o serviço `migrate` cria o administrador com `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env` (só se ele ainda não existir; trocar essas variáveis depois não altera a senha). Entre em **Entrar**, no canto superior direito, e crie os editores em **Usuários**.
+
 ### Opção B: desenvolvimento (API e Angular fora do Docker)
 
 ```bash
@@ -168,7 +178,7 @@ cd course-manager-server && npm ci && cd ..
 cp .env.example .env
 cp course-manager-server/.env.example course-manager-server/.env
 
-npm run db:up        # PostgreSQL em 127.0.0.1 e migrations
+npm run db:up        # PostgreSQL em 127.0.0.1, migrations e administrador inicial
 npm run server       # Terminal 1: API em http://127.0.0.1:3100 (recarrega ao salvar)
 npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api para a API)
 ```
@@ -198,6 +208,10 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`course-manag
 | `LOG_LEVEL` | `info` | `fatal` a `trace`, ou `silent` |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requisições por IP por minuto |
 | `IMAGE_SEARCH` | `on` | `off` desliga a busca de imagem na web |
+| `SESSION_TTL_HOURS` | `8` | Validade da sessão sem atividade, em horas (1 a 168) |
+| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | Falhas seguidas até bloquear a conta e duração do bloqueio |
+| `COOKIE_SECURE` | `true` em produção | Cookie só por HTTPS, com prefixo `__Host-`; em desenvolvimento (HTTP) fica `false` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Primeiro administrador, criado pelo `migrate` (senha com 12+ caracteres) |
 
 ---
 
@@ -205,17 +219,23 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`course-manag
 
 Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 
-| Método | Rota | Descrição | Sucesso | Erros |
-|---|---|---|---|---|
-| `GET` | `/courses` | Lista os cursos | `200` | |
-| `GET` | `/courses/:id` | Busca um curso | `200` | `400` id inválido · `404` |
-| `POST` | `/courses` | Cria um curso (busca imagem se `imageUrl` for omitida) | `201` + `Location` | `400` validação · `409` código repetido · `413` corpo grande |
-| `PUT` | `/courses/:id` | Atualiza um curso (o `id` sempre vem da URL) | `200` | `400` · `404` · `409` |
-| `DELETE` | `/courses/:id` | Remove um curso | `204` | `400` · `404` |
-| `GET` | `/health/live` | O processo responde | `200` | |
-| `GET` | `/health/ready` | O banco também responde | `200` | `503` + `Retry-After` |
+| Método | Rota | Acesso | Descrição | Sucesso | Erros |
+|---|---|---|---|---|---|
+| `GET` | `/courses` | público | Lista os cursos | `200` | |
+| `GET` | `/courses/:id` | público | Busca um curso | `200` | `400` id inválido · `404` |
+| `POST` | `/courses` | editor, admin | Cria um curso (busca imagem se `imageUrl` for omitida) | `201` + `Location` | `400` · `401` · `403` · `409` código repetido · `413` |
+| `PUT` | `/courses/:id` | editor, admin | Atualiza um curso (o `id` sempre vem da URL) | `200` | `400` · `401` · `403` · `404` · `409` |
+| `DELETE` | `/courses/:id` | admin | Remove um curso | `204` | `401` · `403` · `404` |
+| `POST` | `/auth/login` | público | `{ email, password }`; devolve o usuário e grava o cookie de sessão | `200` | `400` · `401` · `429` |
+| `POST` | `/auth/logout` | público | Encerra a sessão e apaga o cookie | `204` | |
+| `GET` | `/auth/me` | logado | Usuário da sessão atual | `200` | `401` |
+| `GET` | `/users` | admin | Lista os usuários | `200` | `401` · `403` |
+| `POST` | `/users` | admin | `{ email, password, role }` com `role` igual a `admin` ou `editor` | `201` | `400` · `409` e-mail repetido |
+| `PATCH` | `/users/:id` | admin | Qualquer combinação de `{ role, active, password }` | `200` | `400` · `404` · `409` alterar o próprio acesso |
+| `GET` | `/health/live` | público | O processo responde | `200` | |
+| `GET` | `/health/ready` | público | O banco também responde | `200` | `503` + `Retry-After` |
 
-Toda resposta traz `X-Request-Id`, o mesmo registrado nos logs do Nginx e da API.
+`401` significa sem login (ou sessão vencida); `403`, perfil sem permissão ou `Origin` de outro site. O login responde sempre a mesma mensagem genérica para e-mail inexistente, senha errada, conta bloqueada ou desativada. Toda resposta traz `X-Request-Id`, o mesmo registrado nos logs do Nginx e da API.
 
 ### Modelo de curso
 
@@ -236,7 +256,12 @@ Campos fora dessa lista são descartados. Campo opcional enviado como `""` é tr
 ### Exemplo
 
 ```bash
-curl -X POST http://127.0.0.1:3100/api/courses \
+# Login: o cookie de sessão fica em cookies.txt (-c grava, -b envia)
+curl -c cookies.txt -X POST http://127.0.0.1:3100/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"<ADMIN_PASSWORD do .env>"}'
+
+curl -b cookies.txt -X POST http://127.0.0.1:3100/api/courses \
   -H "Content-Type: application/json" \
   -d '{"name":"Python para Iniciantes","description":"Fundamentos de Python","price":29.9,"rating":5}'
 ```
@@ -284,6 +309,11 @@ Controles mapeados para o [OWASP Top 10:2025](https://owasp.org/Top10/2025/) e a
 
 | Controle | Implementação | Referência |
 |---|---|---|
+| **Controle de acesso** | Leitura pública; escrita exige sessão; exclusão e usuários só para admin; regras centralizadas em `permissions` e verificadas na API (o frontend só esconde botões) | A01 Broken Access Control · CWE-285, CWE-862 |
+| **Autenticação** | Senha com scrypt (12+ caracteres), mensagem genérica e hash calculado mesmo para e-mail inexistente, bloqueio após 5 falhas, 20 tentativas por IP a cada 15 min | A07 Authentication Failures · CWE-204, CWE-307, CWE-916 |
+| **Sessão** | Token de 256 bits em cookie `HttpOnly`, `SameSite=Strict`, `Secure` com `__Host-`; só o SHA-256 no banco; revogada em logout, desativação e troca de senha | A07 · CWE-384, CWE-613, CWE-1004 |
+| **CSRF** | `SameSite=Strict`, corpo só JSON e `Origin` de outro host recusado em métodos de escrita | A01 · CWE-352 |
+| **Redirecionamento após login** | `returnUrl` aceita só caminho interno | A01 · CWE-601 |
 | **Validação de entrada** | Schemas Zod com lista de campos permitidos; restrições repetidas no banco | A05 Injection · CWE-20, CWE-915, CWE-1321 |
 | **SQL parametrizado** | Kysely gera consultas com parâmetros; sem concatenação de SQL | A05 · CWE-89 |
 | **Menor privilégio no banco** | API sem permissão de DDL; banco e API em rede interna sem portas publicadas | A01 Broken Access Control · CWE-250 |
@@ -294,7 +324,7 @@ Controles mapeados para o [OWASP Top 10:2025](https://owasp.org/Top10/2025/) e a
 | **URLs de imagem** | Apenas `/assets/` ou `https://`; `javascript:` e `data:` rejeitados | CWE-79 |
 | **Segredos** | Somente em variáveis de ambiente; `.env` fora do Git; `.env.example` versionado | A04 Cryptographic Failures · CWE-798 |
 | **Containers** | Imagens multi-stage, usuário não root, sistema de arquivos somente leitura, `cap_drop: ALL`, `no-new-privileges` | CWE-250 |
-| **Trilha de auditoria** | Tabela `audit_log` somente inserção, protegida por trigger | A09 Logging and Alerting Failures |
+| **Trilha de auditoria** | `audit_log` somente inserção (trigger): autor, alterações e `X-Request-Id` de cada criação, edição e exclusão de cursos e usuários, na mesma transação; nunca senha, hash ou token | A09 Logging and Alerting Failures |
 | **Dependências** | `npm audit --omit=dev` da API: 0 vulnerabilidades; alertas restantes só em ferramentas de desenvolvimento (ver [Limitações](#️-limitações-conhecidas)) | A03 Software Supply Chain Failures |
 
 Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
@@ -304,18 +334,23 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 ## 🧪 Testes
 
 ```bash
-npm test -- --watch=false   # Frontend: 20 testes (Vitest + jsdom)
-npm run test:server         # API: 33 unitários + 21 de integração (PostgreSQL via Testcontainers)
-bash scripts/smoke-test.sh  # 27 verificações na API em execução (Git Bash, Linux ou macOS)
+npm test -- --watch=false   # Frontend: 48 testes (Vitest + jsdom)
+npm run test:server         # API: 56 unitários + 42 de integração (PostgreSQL via Testcontainers)
+bash scripts/smoke-test.sh  # 36 verificações na API em execução, com login (Git Bash, Linux ou macOS)
+
+# Um arquivo só (a partir de course-manager-server/):
+npx vitest run test/unit/auth-service.test.ts
+# Smoke test pela pilha Docker em HTTPS (certificado autoassinado):
+API_URL=https://localhost/api/courses INSECURE=1 bash scripts/smoke-test.sh
 ```
 
 📋 Para uma validação guiada, siga o **[Roteiro de testes no Git Bash](docs/ROTEIRO-DE-TESTES.md)**.
 
 | Suíte | O que cobre |
 |---|---|
-| **Frontend** | `AppComponent` com o `AppModule` real · `CourseService` com `HttpTestingController` · lista (renderização, filtro, pipes, exclusão) · formulário (cadastro e edição) · navbar · `StarComponent` · `ReplacePipe` |
-| **API, unitários** | Schemas (whitelist, limites, datas, URLs), `CourseService` com dublês das portas, busca de imagem com `fetch` simulado |
-| **API, integração** | CRUD contra PostgreSQL real, código duplicado (`409`), restrições do banco, JSON malformado, corpo grande, cabeçalhos, health checks, migrations para cima e para baixo |
+| **Frontend** | `AppComponent` com o `AppModule` real · `CourseService` · lista por perfil (visitante, editor, admin; confirmação antes de excluir) · formulário · navbar por perfil e logout · `AuthService` · guards e `returnUrl` seguro · interceptor (401 leva ao login, 403 não desloga) · tela de login · tela de usuários · `StarComponent` · `ReplacePipe` |
+| **API, unitários** | Schemas, `CourseService`, `AuthService` (login, mensagem genérica, bloqueio e desbloqueio, renovação e expiração da sessão, logout), `UserService` (admin inicial, e-mail repetido, proteção da própria conta, revogação de sessões), permissões, scrypt, busca de imagem |
+| **API, integração** | CRUD contra PostgreSQL real, atributos do cookie, token só em hash no banco, bloqueio da conta, permissões por perfil (`401`/`403`), autoria e `audit_log`, gestão de usuários, CSRF por `Origin`, restrições do banco, migrations para cima e para baixo |
 
 ---
 
@@ -328,7 +363,8 @@ bash scripts/smoke-test.sh  # 27 verificações na API em execução (Git Bash, 
 | **Backup** | `docker compose exec db pg_dump -U <POSTGRES_USER> <POSTGRES_DB> > backup.sql` |
 | **Rollback de schema** | `docker compose run --rm migrate node dist/cli/setup.js down` desfaz a última migration. |
 | **Atualização** | `git pull && docker compose up -d --build --wait`; as migrations pendentes rodam antes da API subir. |
-| **LGPD** | A aplicação guarda apenas dados de cursos. A tabela `users` (e-mail e hash de senha) já existe, mas só será usada com a autenticação; ao ativá-la, registrar a base legal e a política de retenção. |
+| **LGPD** | Dados pessoais: e-mail dos usuários (também no `audit_log` da criação) e hash de senha. Os logs mascaram `email`, `password` e cookies. Usuários são desativados, não excluídos, para manter a autoria; a base legal e o prazo de retenção devem ser definidos pelo controlador dos dados. |
+| **Senha esquecida** | Não há recuperação por e-mail: o administrador redefine a senha em **Usuários**, o que também desbloqueia a conta. |
 
 ### Solução de problemas
 
@@ -364,7 +400,9 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 
 ## ⚠️ Limitações conhecidas
 
-- **Sem autenticação ainda:** qualquer pessoa com acesso à URL pode cadastrar, editar e excluir cursos. As tabelas `users` e `sessions` e as variáveis `ADMIN_*`, `SESSION_TTL_HOURS` e `LOGIN_*` já estão preparadas para o módulo de login, que é o próximo passo. Até lá, não exponha a aplicação publicamente sem outra proteção (ex.: autenticação básica no Nginx ou VPN).
+- **Sem segundo fator (MFA) e sem recuperação de senha por e-mail:** quem esquece a senha depende do administrador.
+- **Limite de login por IP em memória:** com mais de uma instância da API, cada uma conta separadamente; o bloqueio por conta, que fica no banco, continua valendo.
+- **Sessões vencidas** são apagadas a cada login, não por rotina agendada.
 - **Vulnerabilidade moderada em ferramentas de desenvolvimento:** o `npm audit` aponta o `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), negação de serviço por padrão de glob) em dois lugares, ambos fora do que vai para produção:
   - no frontend, dentro do `@angular/cli`, usado só no build; a correção exige o Angular 22;
   - na API, dentro do `@testcontainers/postgresql`, usado só nos testes de integração; a imagem Docker remove as dependências de desenvolvimento (`npm prune --omit=dev`). Não há versão corrigida na linha 9 do `minimatch`, e o `npm audit fix --force` rebaixaria o Testcontainers para a versão 10.
