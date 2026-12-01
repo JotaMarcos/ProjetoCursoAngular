@@ -2,12 +2,22 @@
 # Teste de fumaça da API do Course Manager.
 # Uso (com a API rodando):  bash scripts/smoke-test.sh
 # Outra URL:                API_URL=http://127.0.0.1:4000/api/courses bash scripts/smoke-test.sh
+# Pelo Nginx (HTTPS local): API_URL=https://localhost:8443/api/courses INSECURE=1 bash scripts/smoke-test.sh
+# Login: usa SMOKE_EMAIL/SMOKE_PASSWORD ou, se ausentes, ADMIN_EMAIL/ADMIN_PASSWORD do .env da raiz.
 
 BASE="${API_URL:-http://127.0.0.1:3100/api/courses}"
+API="${BASE%/courses}"
 OTHER_ORIGIN="http://localhost:4200"
 BODY="$(mktemp)"
 HEADERS="$(mktemp)"
-trap 'rm -f "$BODY" "$HEADERS"' EXIT
+JAR="$(mktemp)"
+trap 'rm -f "$BODY" "$HEADERS" "$JAR"' EXIT
+
+env_value() { [ -f .env ] && grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r'; }
+EMAIL="${SMOKE_EMAIL:-$(env_value ADMIN_EMAIL)}"
+PASSWORD="${SMOKE_PASSWORD:-$(env_value ADMIN_PASSWORD)}"
+# Certificado autoassinado do ambiente local.
+TLS=(); [ -n "$INSECURE" ] && TLS=(-k)
 
 PASS=0
 FAIL=0
@@ -19,13 +29,17 @@ fail() { FAIL=$((FAIL + 1)); printf "  ${RED}FALHA${RESET}  %s\n         %s\n" "
 # request MÉTODO CAMINHO [CORPO] [cabeçalhos extras...] -> status HTTP; corpo em $BODY e cabeçalhos em $HEADERS
 # O corpo vai pela entrada padrão (@-): no Git Bash para Windows, acentos passados como argumento
 # para o curl.exe chegam corrompidos ("Introdução" vira "Introdu��o").
+# O cookie de sessão fica no arquivo $JAR (-b lê, -c grava), como num navegador.
+# Caminho começando com /api/... é usado como está; o resto é relativo a /courses.
 request() {
   local method="$1" path="$2" data="$3"; shift 3
-  local args=(-s -o "$BODY" -D "$HEADERS" -w '%{http_code}' -X "$method" "$@")
+  local url="$BASE$path"
+  case "$path" in /auth/*) url="$API$path" ;; esac
+  local args=(-s "${TLS[@]}" -b "$JAR" -c "$JAR" -o "$BODY" -D "$HEADERS" -w '%{http_code}' -X "$method" "$@")
   if [ -n "$data" ]; then
-    printf '%s' "$data" | curl "${args[@]}" -H 'Content-Type: application/json' --data-binary @- "$BASE$path"
+    printf '%s' "$data" | curl "${args[@]}" -H 'Content-Type: application/json' --data-binary @- "$url"
   else
-    curl "${args[@]}" "$BASE$path"
+    curl "${args[@]}" "$url"
   fi
 }
 
@@ -39,10 +53,25 @@ header() { grep -i "^$1:" "$HEADERS" | head -1 | cut -d' ' -f2- | tr -d '\r'; }
 
 printf "${BOLD}Course Manager · teste de fumaça da API${RESET}\nAlvo: %s\n" "$BASE"
 
-if ! curl -s -o /dev/null --max-time 3 "$BASE"; then
+if ! curl -s "${TLS[@]}" -o /dev/null --max-time 3 "$BASE"; then
   printf "${RED}A API não respondeu em %s.${RESET} Inicie com: npm run server\n" "$BASE"
   exit 2
 fi
+if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
+  printf "${RED}Sem credenciais de admin.${RESET} Defina ADMIN_EMAIL e ADMIN_PASSWORD no .env ou SMOKE_EMAIL e SMOKE_PASSWORD.\n"
+  exit 2
+fi
+# JSON montado pelo Node: senha com aspas ou barras não quebra o corpo.
+LOGIN_BODY=$(node -e 'console.log(JSON.stringify({ email: process.argv[1], password: process.argv[2] }))' "$EMAIL" "$PASSWORD")
+
+echo; echo "${BOLD}0. Autenticação${RESET}"
+expect_status "POST /courses sem login" 401 "$(request POST "" '{"name":"X","description":"d","price":1,"rating":3}')"
+expect_status "login com senha errada" 401 "$(request POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"senha-errada-123\"}")"
+expect_status "login do admin" 200 "$(request POST /auth/login "$LOGIN_BODY")"
+cookie=$(grep -i '^set-cookie:' "$HEADERS" | head -1)
+case "$cookie" in *HttpOnly*SameSite=Strict*|*SameSite=Strict*HttpOnly*) ok "cookie de sessão HttpOnly e SameSite=Strict" ;; *) fail "atributos do cookie" "$cookie" ;; esac
+[ "$(field role)" = "admin" ] && ok "/auth/login devolve o perfil admin" || fail "perfil do login" "role: '$(field role)'"
+expect_status "GET /auth/me com sessão" 200 "$(request GET /auth/me "")"
 
 echo; echo "${BOLD}1. Leitura${RESET}"
 status=$(request GET "" "")
@@ -95,6 +124,11 @@ request GET "" "" -H "Origin: http://site-malicioso.example" > /dev/null
 [ "$(header x-content-type-options)" = "nosniff" ] && ok "X-Content-Type-Options: nosniff" || fail "X-Content-Type-Options" "'$(header x-content-type-options)'"
 [ -n "$(header content-security-policy)" ] && ok "Content-Security-Policy presente" || fail "Content-Security-Policy" "ausente"
 [ -n "$(header ratelimit-policy)" ] && ok "rate limit ativo ($(header ratelimit-policy))" || fail "rate limit" "cabeçalho RateLimit-Policy ausente"
+expect_status "DELETE com Origin de outro site (CSRF)" 403 "$(request DELETE /999999 "" -H "Origin: http://site-malicioso.example")"
+
+echo; echo "${BOLD}6. Logout${RESET}"
+expect_status "POST /auth/logout" 204 "$(request POST /auth/logout "")"
+expect_status "GET /auth/me após logout" 401 "$(request GET /auth/me "")"
 
 echo
 TOTAL=$((PASS + FAIL))
