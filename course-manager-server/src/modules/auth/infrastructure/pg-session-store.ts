@@ -1,0 +1,47 @@
+import type { Kysely } from 'kysely';
+
+import type { Database } from '../../../shared/db/schema.js';
+import type { SessionStore } from '../application/ports.js';
+import type { User } from '../domain/user.js';
+
+export class PgSessionStore implements SessionStore {
+  constructor(private readonly db: Kysely<Database>) {}
+
+  async create(tokenHash: Buffer, userId: number, expiresAt: Date): Promise<void> {
+    await this.db.insertInto('sessions').values({ token_hash: tokenHash, user_id: userId, expires_at: expiresAt }).execute();
+  }
+
+  async find(tokenHash: Buffer, now: Date): Promise<{ user: User; expiresAt: Date } | null> {
+    const row = await this.db.selectFrom('sessions')
+      .innerJoin('users', 'users.id', 'sessions.user_id')
+      .select(['users.id', 'users.email', 'users.role', 'users.active', 'sessions.expires_at as expiresAt'])
+      .where('sessions.token_hash', '=', tokenHash)
+      .where('sessions.expires_at', '>', now)
+      .where('users.active', '=', true)
+      .executeTakeFirst();
+    if (!row) {
+      return null;
+    }
+    const { expiresAt, ...user } = row;
+    return { user, expiresAt };
+  }
+
+  async extend(tokenHash: Buffer, expiresAt: Date): Promise<void> {
+    await this.db.updateTable('sessions')
+      .set({ expires_at: expiresAt, last_seen_at: new Date() })
+      .where('token_hash', '=', tokenHash)
+      .execute();
+  }
+
+  async delete(tokenHash: Buffer): Promise<void> {
+    await this.db.deleteFrom('sessions').where('token_hash', '=', tokenHash).execute();
+  }
+
+  async deleteForUser(userId: number): Promise<void> {
+    await this.db.deleteFrom('sessions').where('user_id', '=', userId).execute();
+  }
+
+  async deleteExpired(now: Date): Promise<void> {
+    await this.db.deleteFrom('sessions').where('expires_at', '<=', now).execute();
+  }
+}
