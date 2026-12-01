@@ -3,15 +3,36 @@
         <a [routerLink]="['/courses']" class="navbar-brand">Course Manager</a>
 
         <button class="navbar-toggler" type="button" (click)="collapsed = !collapsed"
-            aria-controls="navbarSupportedContent" [attr.aria-expanded]="!collapsed" aria-label="Toggle navigation">
+            aria-controls="navbarSupportedContent" [attr.aria-expanded]="!collapsed" aria-label="Abrir ou fechar o menu">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" [class.show]="!collapsed" id="navbarSupportedContent">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
-                    <a [routerLink]="['/courses']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Courses</a>
+                    <a [routerLink]="['/courses']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Cursos</a>
                 </li>
+                <li class="nav-item" *ngIf="auth.isAdmin()">
+                    <a [routerLink]="['/users']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Usuários</a>
+                </li>
+            </ul>
+
+            <ul class="navbar-nav align-items-lg-center">
+                <ng-container *ngIf="auth.user() as user; else anonymous">
+                    <li class="nav-item">
+                        <span class="navbar-text me-lg-3">
+                            {{ user.email }} <span class="badge text-bg-secondary">{{ roleLabel(user.role) }}</span>
+                        </span>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="btn btn-outline-light btn-sm" (click)="logout()">Sair</button>
+                    </li>
+                </ng-container>
+                <ng-template #anonymous>
+                    <li class="nav-item">
+                        <a [routerLink]="['/login']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Entrar</a>
+                    </li>
+                </ng-template>
             </ul>
         </div>
     </div>

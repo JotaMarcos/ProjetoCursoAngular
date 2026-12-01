@@ -1,8 +1,12 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { of } from 'rxjs';
 
+import { AuthService } from '../auth/auth.service';
+import { Role } from '../auth/user';
 import { Course } from './course';
 import { CourseListComponent } from './course-list.component';
 import { CourseModule } from './course.module';
@@ -24,8 +28,45 @@ describe('CourseListComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CourseModule],
-      providers: [provideRouter([]), { provide: CourseService, useValue: courseService }]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: CourseService, useValue: courseService }]
     }).compileComponents();
+  });
+
+  const loginAs = (role: Role | null) =>
+    TestBed.inject(AuthService).user.set(role ? { id: 1, email: `${role}@cursos.test`, role, active: true } : null);
+
+  const buttons = (element: HTMLElement) => Array.from(element.querySelectorAll('a, button')).map(item => item.textContent.trim());
+
+  it('visitante vê a lista, mas nenhum botão de cadastro, edição ou exclusão', () => {
+    loginAs(null);
+    const fixture = TestBed.createComponent(CourseListComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
+    expect(buttons(fixture.nativeElement)).toEqual([]);
+  });
+
+  it('editor vê Cadastrar e Editar, mas não Delete', () => {
+    loginAs('editor');
+    const fixture = TestBed.createComponent(CourseListComponent);
+    fixture.detectChanges();
+    expect(buttons(fixture.nativeElement)).toEqual(['Cadastrar', 'Editar', 'Editar']);
+  });
+
+  it('admin vê também Delete, que pede confirmação antes de excluir', () => {
+    loginAs('admin');
+    const fixture = TestBed.createComponent(CourseListComponent);
+    fixture.detectChanges();
+    expect(buttons(fixture.nativeElement)).toEqual(['Cadastrar', 'Editar', 'Delete', 'Editar', 'Delete']);
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fixture.componentInstance.confirmDelete(courses[0]);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Angular: CLI'));
+    expect(courseService.deleteById).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fixture.componentInstance.confirmDelete(courses[0]);
+    expect(courseService.deleteById).toHaveBeenCalledWith(1);
+    confirm.mockRestore();
   });
 
   it('renderiza os cursos e filtra pelo nome', () => {
@@ -47,6 +88,7 @@ describe('CourseListComponent', () => {
   });
 
   it('exibe o botão Cadastrar e os botões Editar', () => {
+    loginAs('editor');
     const fixture = TestBed.createComponent(CourseListComponent);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;

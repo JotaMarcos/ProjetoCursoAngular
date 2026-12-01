@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   OnInit
@@ -13,6 +14,7 @@ import { CourseService } from './course.service';
 })
 export class CourseInfoComponent implements OnInit {
   course: Course;
+  errorMessage = '';
   constructor(private activatedRoute: ActivatedRoute, private router: Router, private courseService: CourseService){}
   ngOnInit(): void {
     const id = this.activatedRoute.snapshot.paramMap.get('id');
@@ -30,12 +32,12 @@ export class CourseInfoComponent implements OnInit {
   }
 
   save(): void {
+    this.errorMessage = '';
     this.courseService.save(this.course).subscribe({
-      next: course => {
-        console.log('Saved with sucess', course);
-        this.router.navigate(['/courses']);
-      },
-      error: err => console.log('Error', err)
+      next: () => this.router.navigate(['/courses']),
+      // A API devolve "errors" (validação) ou "error" (permissão, código repetido).
+      error: (error: HttpErrorResponse) =>
+        this.errorMessage = error.error?.errors?.join(' ') ?? error.error?.error ?? 'Não foi possível salvar o curso.'
     });
   }
 

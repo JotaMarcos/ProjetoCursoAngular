@@ -1,0 +1,84 @@
+<h1 class="h3 mb-3">Usuários</h1>
+
+<div aria-live="polite">
+    <div *ngIf="message" class="alert alert-success" role="status">{{ message }}</div>
+    <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+</div>
+
+<section class="card mb-4" aria-labelledby="novo-usuario">
+    <div class="card-body">
+        <h2 id="novo-usuario" class="h5 card-title">Novo usuário</h2>
+        <form #createForm="ngForm" (ngSubmit)="create(createForm)" class="row g-3 align-items-end" novalidate>
+            <div class="col-md-5">
+                <label for="new-email" class="form-label">E-mail</label>
+                <input id="new-email" name="email" type="email" class="form-control" [(ngModel)]="newUser.email"
+                    required email autocomplete="off">
+            </div>
+            <div class="col-md-4">
+                <label for="new-password" class="form-label">Senha inicial</label>
+                <input id="new-password" name="password" type="password" class="form-control" [(ngModel)]="newUser.password"
+                    required [minlength]="passwordMinLength" autocomplete="new-password" aria-describedby="senha-ajuda">
+                <div id="senha-ajuda" class="form-text">Mínimo de {{ passwordMinLength }} caracteres.</div>
+            </div>
+            <div class="col-md-2">
+                <label for="new-role" class="form-label">Perfil</label>
+                <select id="new-role" name="role" class="form-select" [(ngModel)]="newUser.role">
+                    <option value="editor">{{ roleLabel('editor') }}</option>
+                    <option value="admin">{{ roleLabel('admin') }}</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-success" [disabled]="createForm.invalid">Criar</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <caption class="visually-hidden">Usuários cadastrados</caption>
+        <thead>
+            <tr>
+                <th scope="col">E-mail</th>
+                <th scope="col">Perfil</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let user of users">
+                <td>{{ user.email }} <span *ngIf="isSelf(user)" class="badge text-bg-secondary">você</span></td>
+                <td>{{ roleLabel(user.role) }}</td>
+                <td>
+                    <span class="badge" [class.text-bg-success]="user.active" [class.text-bg-danger]="!user.active">
+                        {{ user.active ? 'Ativo' : 'Desativado' }}
+                    </span>
+                </td>
+                <td>
+                    <div *ngIf="resettingId !== user.id; else resetForm" class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startReset(user)">Redefinir senha</button>
+                        <ng-container *ngIf="!isSelf(user)">
+                            <button type="button" class="btn btn-sm btn-outline-primary" (click)="toggleRole(user)">
+                                {{ user.role === 'admin' ? 'Tornar editor' : 'Tornar administrador' }}
+                            </button>
+                            <button type="button" class="btn btn-sm" [class.btn-outline-danger]="user.active" [class.btn-outline-success]="!user.active" (click)="toggleActive(user)">
+                                {{ user.active ? 'Desativar' : 'Reativar' }}
+                            </button>
+                        </ng-container>
+                    </div>
+
+                    <ng-template #resetForm>
+                        <form #passwordForm="ngForm" (ngSubmit)="saveReset(user)" class="d-flex flex-wrap gap-2" novalidate>
+                            <label [for]="'reset-' + user.id" class="visually-hidden">Nova senha de {{ user.email }}</label>
+                            <input [id]="'reset-' + user.id" name="password" type="password" class="form-control form-control-sm w-auto"
+                                [(ngModel)]="newPassword" required [minlength]="passwordMinLength" autocomplete="new-password"
+                                placeholder="Nova senha ({{ passwordMinLength }}+ caracteres)">
+                            <button type="submit" class="btn btn-sm btn-primary" [disabled]="passwordForm.invalid">Salvar</button>
+                            <button type="button" class="btn btn-sm btn-secondary" (click)="resettingId = null">Cancelar</button>
+                        </form>
+                    </ng-template>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
