@@ -50,7 +50,7 @@ describe('login, sessão e logout', () => {
     const response = await call('POST', '/auth/login', { body: { email: 'admin@cursos.test', password: TEST_PASSWORD } });
     expect(response.status).toBe(200);
     const cookie = response.headers.get('set-cookie')!;
-    expect(cookie).toMatch(/^cm_session=[A-Za-z0-9_-]{43};/);
+    expect(cookie).toMatch(/^mb_session=[A-Za-z0-9_-]{43};/);
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Strict/);
     expect(cookie).toMatch(/Path=\//);
@@ -91,14 +91,14 @@ describe('login, sessão e logout', () => {
   test('logout encerra a sessão no servidor e apaga o cookie', async () => {
     const response = await call('POST', '/auth/logout', { cookie: editorCookie });
     expect(response.status).toBe(204);
-    expect(response.headers.get('set-cookie')).toMatch(/cm_session=;.*Expires=Thu, 01 Jan 1970/);
+    expect(response.headers.get('set-cookie')).toMatch(/mb_session=;.*Expires=Thu, 01 Jan 1970/);
     expect((await call('GET', '/auth/me', { cookie: editorCookie })).status).toBe(401);
   });
 
   test('cookie forjado ou revogado é recusado e removido', async () => {
-    const response = await call('GET', '/auth/me', { cookie: `cm_session=${'a'.repeat(43)}` });
+    const response = await call('GET', '/auth/me', { cookie: `mb_session=${'a'.repeat(43)}` });
     expect(response.status).toBe(401);
-    expect(response.headers.get('set-cookie')).toMatch(/cm_session=;/);
+    expect(response.headers.get('set-cookie')).toMatch(/mb_session=;/);
   });
 });
 
