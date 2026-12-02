@@ -9,7 +9,8 @@
     "server": "npm --prefix master-bareh-server run dev",
     "test:server": "npm --prefix master-bareh-server test",
     "db:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build db migrate",
-    "db:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down"
+    "db:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down",
+    "lint": "ng lint"
   },
   "private": true,
   "engines": {
@@ -32,8 +33,12 @@
     "@angular/build": "~22.3.0",
     "@angular/cli": "~22.3.0",
     "@angular/compiler-cli": "~22.3.2",
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
     "jsdom": "^29.1.1",
     "typescript": "~6.0.3",
+    "typescript-eslint": "8.72.2",
     "vitest": "^4.1.12"
   }
 }

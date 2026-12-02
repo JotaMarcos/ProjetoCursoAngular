@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 
 import { Observable } from 'rxjs';
 
@@ -14,7 +14,7 @@ export class CourseService {
 
   private coursesUrl = `${environment.apiUrl}/courses`;
 
-  constructor(private httpClient: HttpClient){}
+  private readonly httpClient = inject(HttpClient);
 
   /** Busca textual no servidor (nome, código e descrição), paginada. */
   search(text: string, page: number, pageSize: number): Observable<CoursePage> {

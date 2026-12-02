@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
-    "arch": "depcruise --config .dependency-cruiser.cjs src"
+    "arch": "depcruise --config .dependency-cruiser.cjs src",
+    "lint": "eslint src test"
   },
   "author": "",
   "license": "ISC",
@@ -31,14 +32,18 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@testcontainers/postgresql": "^12.2.2",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "pino-pretty": "^13.2.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   },
   "overrides": {

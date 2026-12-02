@@ -8,7 +8,7 @@ import {
   WikipediaImageFinder
 } from '../../src/modules/courses/infrastructure/wikipedia-image-finder.js';
 
-type FakePage = { title: string; thumbnail?: { source: string } };
+interface FakePage { title: string; thumbnail?: { source: string } }
 
 // Simula a API da Wikipedia: `results` mapeia "wiki|consulta" -> páginas retornadas.
 function fakeFetch(results: Record<string, FakePage[]>, calls: string[] = []): typeof fetch {
