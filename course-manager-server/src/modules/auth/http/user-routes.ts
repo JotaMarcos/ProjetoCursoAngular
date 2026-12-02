@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
+import { idParamSchema } from '../../../shared/http/schemas.js';
 import { parse } from '../../../shared/http/validation.js';
-import { idParamSchema } from '../../courses/http/course-schemas.js';
 import type { UserService } from '../application/user-service.js';
 import { permissions } from '../domain/user.js';
 import { newUserSchema, userUpdateSchema } from './auth-schemas.js';

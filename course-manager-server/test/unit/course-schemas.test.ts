@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { courseInputSchema, idParamSchema } from '../../src/modules/courses/http/course-schemas.js';
+import { courseInputSchema } from '../../src/modules/courses/http/course-schemas.js';
+import { idParamSchema } from '../../src/shared/http/schemas.js';
 import { parse, ValidationError } from '../../src/shared/http/validation.js';
 
 const valid = { name: '  Angular  ', description: 'Curso.', price: 10, rating: 4 };

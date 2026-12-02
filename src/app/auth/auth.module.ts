@@ -10,7 +10,7 @@ import { LoginComponent } from './login.component';
   imports: [
     CommonModule,
     FormsModule,
-    RouterModule.forChild([{ path: 'login', component: LoginComponent, title: 'Entrar · Course Manager' }])
+    RouterModule.forChild([{ path: 'login', component: LoginComponent, title: 'Entrar · Master Bareh' }])
   ]
 })
 export class AuthModule {}

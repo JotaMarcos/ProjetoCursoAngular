@@ -6,7 +6,7 @@
     "analytics": false
   },
   "projects": {
-    "course-manager": {
+    "master-bareh": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -16,7 +16,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/course-manager",
+            "outputPath": "dist/master-bareh",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -67,10 +67,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "course-manager:build:production"
+              "buildTarget": "master-bareh:build:production"
             },
             "development": {
-              "buildTarget": "course-manager:build:development"
+              "buildTarget": "master-bareh:build:development"
             }
           },
           "defaultConfiguration": "development"

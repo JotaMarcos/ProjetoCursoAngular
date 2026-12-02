@@ -19,5 +19,3 @@ export const courseInputSchema = z.object({
   // Só imagens locais ou HTTPS: rejeita javascript:, data: e http (CWE-79).
   imageUrl: optional(z.string().trim().max(300).regex(/^(\/assets\/[\w\-./]+|https:\/\/[^\s"'<>]+)$/, 'URL de imagem não permitida'))
 });
-
-export const idParamSchema = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);

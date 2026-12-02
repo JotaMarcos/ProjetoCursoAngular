@@ -1,13 +1,13 @@
 {
-  "name": "course-manager",
+  "name": "master-bareh",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test",
-    "server": "npm --prefix course-manager-server run dev",
-    "test:server": "npm --prefix course-manager-server test",
+    "server": "npm --prefix master-bareh-server run dev",
+    "test:server": "npm --prefix master-bareh-server test",
     "db:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build db migrate",
     "db:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down"
   },

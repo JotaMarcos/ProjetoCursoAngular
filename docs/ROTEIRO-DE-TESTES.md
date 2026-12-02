@@ -1,4 +1,4 @@
-# 🧪 Roteiro de testes: Course Manager (Git Bash)
+# 🧪 Roteiro de testes: Master Bareh (Git Bash)
 
 Este roteiro guia você, passo a passo, na validação completa da aplicação pelo **terminal do Git Bash** no Windows: instalação, testes automatizados, testes da API com `curl`, testes da interface no navegador e build de produção.
 
@@ -75,14 +75,14 @@ Execute no **T1**.
 Se ainda não tem o projeto na máquina:
 
 ```bash
-git clone https://github.com/JotaMarcos/ProjetoCursoAngular.git
-cd ProjetoCursoAngular
+git clone https://github.com/JotaMarcos/master-bareh.git
+cd master-bareh
 ```
 
 Se já tem, entre na pasta e atualize:
 
 ```bash
-cd /c/workspace/ProjetoCursoAngular   # ajuste para o seu caminho
+cd /c/workspace/master-bareh   # ajuste para o seu caminho
 git checkout main
 git pull
 ```
@@ -90,13 +90,13 @@ git pull
 > 💡 No Git Bash, `C:\workspace` se escreve `/c/workspace`.
 
 **Esperado:**
-- [ ] `ls` mostra `angular.json`, `package.json`, `src/` e `course-manager-server/`
+- [ ] `ls` mostra `angular.json`, `package.json`, `src/` e `master-bareh-server/`
 
 ### INS-02 · Instalar as dependências
 
 ```bash
 npm ci
-cd course-manager-server && npm ci && cd ..
+cd master-bareh-server && npm ci && cd ..
 ```
 
 **Esperado:**
@@ -108,14 +108,14 @@ cd course-manager-server && npm ci && cd ..
 
 ```bash
 cp .env.example .env
-cp course-manager-server/.env.example course-manager-server/.env
+cp master-bareh-server/.env.example master-bareh-server/.env
 npm run db:up
 ```
 
-> 💡 Se a porta 5432 estiver ocupada, troque para `DEV_DB_PORT=5433` no `.env` e `PGPORT=5433` em `course-manager-server/.env` antes do `npm run db:up`.
+> 💡 Se a porta 5432 estiver ocupada, troque para `DEV_DB_PORT=5433` no `.env` e `PGPORT=5433` em `master-bareh-server/.env` antes do `npm run db:up`.
 
 **Esperado:**
-- [ ] Termina com `Container course-manager-migrate-1 Started`
+- [ ] Termina com `Container master-bareh-migrate-1 Started`
 - [ ] `docker compose logs migrate` mostra as migrations `0001` a `0005` com `"status":"Success"` e a linha `Banco de dados atualizado`
 
 ---
@@ -166,7 +166,7 @@ npm run server
 Abra um **novo** Git Bash (T3), entre na pasta do projeto e rode:
 
 ```bash
-cd /c/workspace/ProjetoCursoAngular   # ajuste para o seu caminho
+cd /c/workspace/master-bareh   # ajuste para o seu caminho
 bash scripts/smoke-test.sh
 ```
 
@@ -188,7 +188,7 @@ Cole no T3 os comandos abaixo. Eles valem **apenas para esta janela**; se abrir 
 
 ```bash
 API=http://127.0.0.1:3100/api/courses
-JAR=/tmp/course-manager-cookies.txt
+JAR=/tmp/master-bareh-cookies.txt
 json() { node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{console.log(JSON.stringify(JSON.parse(s),null,2))}catch{console.log(s)}})'; }
 ```
 
@@ -441,7 +441,7 @@ npm run server
 Abra um novo Git Bash (**T2**) e suba o app:
 
 ```bash
-cd /c/workspace/ProjetoCursoAngular   # ajuste para o seu caminho
+cd /c/workspace/master-bareh   # ajuste para o seu caminho
 npm start
 ```
 
@@ -487,7 +487,7 @@ Abra **http://localhost:4200** no navegador.
 
 ```bash
 npm run build
-ls dist/course-manager/browser
+ls dist/master-bareh/browser
 ```
 
 - [ ] `BLD-01` · Termina com `Application bundle generation complete`, sem `ERROR` ou `WARNING`
@@ -553,11 +553,11 @@ O JSON foi enviado com `-d '...'`. Use o formato com `--data-binary @-` e o bloc
 
 ### `ports are not available` na porta 5432 (`npm run db:up`)
 
-Já existe um PostgreSQL instalado na máquina. Use `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `course-manager-server/.env`, e rode `npm run db:up` de novo.
+Já existe um PostgreSQL instalado na máquina. Use `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `master-bareh-server/.env`, e rode `npm run db:up` de novo.
 
 ### `Configuração inválida nas variáveis de ambiente` ao subir a API
 
-Falta o arquivo `course-manager-server/.env`. Refaça o [INS-03](#ins-03--configurar-e-subir-o-banco).
+Falta o arquivo `master-bareh-server/.env`. Refaça o [INS-03](#ins-03--configurar-e-subir-o-banco).
 
 ### O comando fica "parado" esperando
 
@@ -606,4 +606,4 @@ A busca usa a Wikipedia e escolhe o artigo cujo título é o assunto do curso. N
 | Build | BLD-01 a BLD-03 | ☐ OK ☐ Falha | |
 | Encerramento | FIM-01 | ☐ OK ☐ Falha | |
 
-Ao encontrar uma falha, registre: **ID do teste**, **comando executado**, **saída obtida** (copie do terminal) e **o que era esperado**. Abra uma *issue* em https://github.com/JotaMarcos/ProjetoCursoAngular/issues com essas informações.
+Ao encontrar uma falha, registre: **ID do teste**, **comando executado**, **saída obtida** (copie do terminal) e **o que era esperado**. Abra uma *issue* em https://github.com/JotaMarcos/master-bareh/issues com essas informações.
