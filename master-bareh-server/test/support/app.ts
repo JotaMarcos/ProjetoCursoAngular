@@ -28,7 +28,8 @@ export async function startTestApp(db: Kysely<Database>, overrides: Partial<AppD
       SESSION_TTL_HOURS: 8,
       LOGIN_MAX_ATTEMPTS: 3,
       LOGIN_LOCK_MINUTES: 15,
-      COOKIE_SECURE: false
+      COOKIE_SECURE: false,
+      ALLOWED_ORIGINS: ['site-confiavel.test']
     },
     db,
     logger: pino({ level: 'silent' }),

@@ -1,6 +1,6 @@
 # 0016 · Busca textual no PostgreSQL, com listagem paginada
 
-Status: proposta
+Status: aceita
 Data: 2026-12-02
 
 ## Contexto

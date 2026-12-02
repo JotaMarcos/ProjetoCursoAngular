@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { sql, type Kysely } from 'kysely';
+import { sql, type QueryExecutorProvider } from 'kysely';
 
 /** live: o processo responde. ready: o banco também; usado pelo healthcheck do container. */
-export function healthRoutes(db: Kysely<any>): Router {
+export function healthRoutes(db: QueryExecutorProvider): Router {
   const router = Router();
 
   router.get('/live', (_request, response) => {

@@ -27,7 +27,7 @@ import { errorHandler, notFoundHandler } from './shared/http/error-handler.js';
 import type { Logger } from './shared/logger.js';
 
 export interface AppDependencies {
-  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'SESSION_TTL_HOURS' | 'LOGIN_MAX_ATTEMPTS' | 'LOGIN_LOCK_MINUTES' | 'COOKIE_SECURE'>;
+  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'SESSION_TTL_HOURS' | 'LOGIN_MAX_ATTEMPTS' | 'LOGIN_LOCK_MINUTES' | 'COOKIE_SECURE' | 'ALLOWED_ORIGINS'>;
   db: Kysely<Database>;
   logger: Logger;
   imageFinder: ImageFinder;
@@ -71,7 +71,7 @@ export function createApp({ env, db, logger, imageFinder, passwordHasher = new S
     message: { error: 'Muitas requisições. Tente novamente em instantes.' }
   }));
   app.use(express.json({ limit: '10kb' }));
-  app.use(sameOriginOnly);
+  app.use(sameOriginOnly(env.ALLOWED_ORIGINS));
 
   const users = new PgUserRepository(db);
   const sessions = new PgSessionStore(db);

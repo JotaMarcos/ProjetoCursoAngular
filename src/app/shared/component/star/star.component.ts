@@ -15,7 +15,7 @@ import {
 
 export class StarComponent implements OnChanges {
   @Input()
-  rating: number = 0;
+  rating = 0;
 
   starWidth = 0;
 

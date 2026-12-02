@@ -1,6 +1,6 @@
 # 0017 · Limite de 3 segundos por resposta da API
 
-Status: proposta
+Status: aceita
 Substitui: 0011
 Data: 2026-12-02
 

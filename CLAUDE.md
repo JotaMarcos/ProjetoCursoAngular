@@ -9,8 +9,8 @@ Catálogo de cursos: Angular 22 (NgModules) em `src/`, API Node.js/TypeScript (E
 - Não marcar ADR nem mudança como aceita sem o usuário. Merge e push são do usuário (comandos para o Git Bash).
 
 ## Comandos
-- Front: `npm run build`, `npm test -- --watch=false`, `npm start` (proxy para a API em 127.0.0.1:3100).
-- API (em master-bareh-server/): `npm run typecheck`, `npm run test:unit`, `npm run test:integration` (Docker), `npm run arch`.
+- Front: `npm run lint`, `npm run build`, `npm test -- --watch=false`, `npm start` (proxy para a API em 127.0.0.1:3100).
+- API (em master-bareh-server/): `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration` (Docker), `npm run arch`.
 - Banco local: `npm run db:up` (raiz); API local: `npm run server`; teste de fumaça: `bash scripts/smoke-test.sh`.
 
 ## Regras

@@ -23,6 +23,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0008-busca-textual-de-cursos': m0008
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- o Migrator do Kysely recebe o banco sem schema tipado
 export function createMigrator(db: Kysely<any>): Migrator {
   return new Migrator({
     db,

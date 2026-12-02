@@ -1,6 +1,7 @@
 # 0011 · Busca de imagem síncrona na criação, com fallback
 
-Status: aceita
+Status: substituída
+Substituída por: 0017
 Data: 2026-12-02
 
 ## Contexto

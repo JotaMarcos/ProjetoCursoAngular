@@ -82,7 +82,8 @@ describe('CourseInfoComponent', () => {
     fixture.componentInstance.save();
     fixture.detectChanges();
 
-    const items = Array.from(fixture.nativeElement.querySelectorAll('[role="alert"] li')).map((item: any) => item.textContent.trim());
+    const root: HTMLElement = fixture.nativeElement;
+    const items = Array.from(root.querySelectorAll('[role="alert"] li')).map(item => item.textContent.trim());
     expect(items).toEqual(['Campo "name": obrigatório', 'Campo "price": inválido']);
     expect(fixture.componentInstance.saving).toBe(false);
   });

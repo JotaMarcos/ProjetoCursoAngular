@@ -5,6 +5,7 @@ import type { AuthService } from '../application/auth-service.js';
 import { authenticationRequired, notAllowed, type User } from '../domain/user.js';
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- ampliação dos tipos do Express só é possível por namespace
   namespace Express {
     interface Locals {
       /** Preenchido pelo sessionMiddleware quando há sessão válida. */
@@ -89,23 +90,28 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * Defesa em profundidade contra CSRF, além do SameSite=Strict: em métodos que alteram dados,
  * um cabeçalho Origin de outro host é recusado (OWASP CSRF Prevention Cheat Sheet).
  * Compara só o nome do host, porque o Nginx repassa o Host sem a porta.
+ * allowedHosts: domínios de um proxy confiável que repassa /api a partir de outro host
+ * (ex.: o site no Netlify chamando a API no Render; ADR 0018). Lista explícita, nunca curinga.
  */
-export const sameOriginOnly: RequestHandler = (request, response, next) => {
-  const origin = request.headers.origin;
-  if (!UNSAFE_METHODS.has(request.method) || !origin) {
+export function sameOriginOnly(allowedHosts: readonly string[] = []): RequestHandler {
+  const allowed = new Set(allowedHosts.map(host => host.toLowerCase()));
+  return (request, response, next) => {
+    const origin = request.headers.origin;
+    if (!UNSAFE_METHODS.has(request.method) || !origin) {
+      next();
+      return;
+    }
+    const host = (request.headers.host ?? '').replace(/:\d+$/, '').toLowerCase();
+    let originHost = '';
+    try {
+      originHost = new URL(origin).hostname.toLowerCase();
+    } catch {
+      // Origin inválido ("null", texto qualquer): tratado como outra origem.
+    }
+    if (!originHost || (originHost !== host && !allowed.has(originHost))) {
+      response.status(403).json({ error: 'Origem da requisição não permitida.' });
+      return;
+    }
     next();
-    return;
-  }
-  const host = (request.headers.host ?? '').replace(/:\d+$/, '').toLowerCase();
-  let originHost = '';
-  try {
-    originHost = new URL(origin).hostname.toLowerCase();
-  } catch {
-    // Origin inválido ("null", texto qualquer): tratado como outra origem.
-  }
-  if (originHost !== host) {
-    response.status(403).json({ error: 'Origem da requisição não permitida.' });
-    return;
-  }
-  next();
-};
+  };
+}

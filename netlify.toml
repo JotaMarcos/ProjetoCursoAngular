@@ -1,0 +1,37 @@
+# Homologação (ADR 0018): o Netlify serve o Angular e repassa /api para a API no Render.
+# Referência: https://docs.netlify.com/build/configure-builds/file-based-configuration/
+
+[build]
+  command = "npm run build"
+  publish = "dist/master-bareh/browser"
+
+[build.environment]
+  # Angular 22 exige Node ^22.22.3, ^24.15.0 ou >=26.
+  NODE_VERSION = "24"
+
+# Proxy (status 200): o navegador só fala com o domínio do Netlify, então o cookie de sessão
+# continua de mesma origem. Se o Render der outro endereço ao serviço, troque aqui.
+# O Netlify encerra o proxy em 26 s; a API responde em menos de 3 s (ADR 0017).
+[[redirects]]
+  from = "/api/*"
+  to = "https://master-bareh-api.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+# Rotas do Angular (/courses, /login...) caem no index.html. Arquivos existentes têm prioridade.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Os mesmos cabeçalhos de segurança do Nginx (deploy/web/security-headers.conf).
+# Não valem para /api, que é conteúdo de proxy: lá valem os do Helmet na API.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

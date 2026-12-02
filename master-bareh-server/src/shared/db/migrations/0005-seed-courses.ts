@@ -56,10 +56,12 @@ const SEED_COURSES = [
 const SEED_CODES = SEED_COURSES.map(course => course.code);
 
 // Tipado como "any": migrations são congeladas no tempo e não podem depender do schema atual.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- motivo acima
 export async function up(db: Kysely<any>): Promise<void> {
   await db.insertInto('courses').values(SEED_COURSES).execute();
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- motivo acima
 export async function down(db: Kysely<any>): Promise<void> {
   await db.deleteFrom('courses').where('code', 'in', SEED_CODES).execute();
 }
