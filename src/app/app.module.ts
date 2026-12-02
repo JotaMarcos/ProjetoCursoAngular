@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -24,7 +24,7 @@ import { UsersModule } from './users/users.module';
   ],
   providers: [
     provideZoneChangeDetection(),
-    provideHttpClient(withInterceptorsFromDi(), withInterceptors([authInterceptor]))
+    provideHttpClient(withXhr(), withInterceptorsFromDi(), withInterceptors([authInterceptor]))
   ],
   bootstrap: [AppComponent]
 })

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgForm } from '@angular/forms';
 
 import { AuthService } from '../auth/auth.service';
@@ -11,6 +11,7 @@ export const PASSWORD_MIN_LENGTH = 12;
 
 @Component({
   templateUrl: './users.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class UsersComponent implements OnInit {

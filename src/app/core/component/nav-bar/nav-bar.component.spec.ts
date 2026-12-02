@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -11,7 +11,7 @@ describe('NavBarComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [CoreModule],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideRouter([]), provideHttpClient(withXhr()), provideHttpClientTesting()]
     });
   });
 
@@ -47,8 +47,8 @@ describe('NavBarComponent', () => {
     const fixture = TestBed.createComponent(NavBarComponent);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    const toggler = element.querySelector<HTMLButtonElement>('.navbar-toggler');
-    const menu = () => element.querySelector('.navbar-collapse');
+    const toggler = element.querySelector<HTMLButtonElement>('.navbar-toggler')!;
+    const menu = () => element.querySelector('.navbar-collapse')!;
 
     expect(menu().classList.contains('show')).toBe(false);
     expect(toggler.getAttribute('aria-expanded')).toBe('false');
