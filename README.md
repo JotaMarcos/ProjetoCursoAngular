@@ -313,7 +313,7 @@ PostgreSQL 18, com o schema versionado em migrations Kysely em [`master-bareh-se
 
 | Tabela | Função | Restrições e índices |
 |---|---|---|
-| `users` | Usuários e perfis (`admin`, `editor`) | e-mail `citext` único; `failed_attempts` não negativo; `updated_at` mantido por trigger |
+| `users` | Usuários e perfis (`admin`, `editor`) | e-mail `citext` único; `failed_attempts` não negativo; `updated_at` mantido por trigger; trigger recusa `DELETE` (usuários são desativados) |
 | `sessions` | Sessões, guardando só o SHA-256 do token | chave pelo hash; índices em `user_id` (revogação) e `expires_at` (limpeza) |
 | `courses` | Cursos | `CHECK` com os limites do modelo; código único sem diferenciar maiúsculas (índice parcial) |
 | `audit_log` | Auditoria, somente inserção | índices em `(entity, entity_id)` e `at`; trigger recusa `UPDATE` e `DELETE` |
@@ -326,6 +326,7 @@ PostgreSQL 18, com o schema versionado em migrations Kysely em [`master-bareh-se
 | 0004 | Tabela `audit_log`, somente inserção |
 | 0005 | Cursos de exemplo |
 | 0006 | Remove o índice trigram de `courses`, sem uso: a busca por nome é feita no navegador |
+| 0007 | Trigger que recusa `DELETE` em `users`: a autoria depende de o usuário continuar existindo |
 
 ---
 
@@ -434,7 +435,8 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 
   Os padrões de glob vêm do próprio projeto, nunca do usuário, o que torna o risco aceitável até o Testcontainers publicar a correção.
 - **Listagem sem paginação:** `GET /api/courses` devolve todos os cursos. A arquitetura de referência pede paginação em listagens; ela entra antes de o catálogo crescer, com mudança de contrato da API.
-- **Chaves estrangeiras sem índice:** `courses.created_by`, `courses.updated_by` e `audit_log.actor_id` não têm índice. Não há impacto hoje, porque usuários não são excluídos; revisar se essa regra mudar.
+- **Chaves estrangeiras sem índice:** `courses.created_by`, `courses.updated_by` e `audit_log.actor_id` não têm índice. Não há impacto, porque nenhuma consulta filtra por essas colunas e o banco recusa `DELETE` em `users` (migration 0007); revisar se uma tela passar a filtrar por autor.
+- **Auditoria feita pela aplicação:** o `audit_log` é gravado pela API, na mesma transação da alteração ([ADR 0015](docs/adr/0015-auditoria-na-aplicacao-na-mesma-transacao.md)). Alterações feitas direto no banco, fora da API, não ficam registradas.
 - **Desempenho não medido:** ver [Premissas de capacidade](#premissas-de-capacidade). A busca de imagem tem medição própria, descrita nessa seção.
 - **Imagens genéricas:** nomes fora de tecnologia (ex.: *"Culinária Italiana"*) podem receber a imagem do artigo geral do tema.
 
