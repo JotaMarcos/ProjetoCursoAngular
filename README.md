@@ -34,8 +34,9 @@
 
 ## ✨ Funcionalidades
 
-- **Listagem de cursos** com imagem, preço, código, data de lançamento e avaliação em estrelas (com meia estrela).
-- **Filtro em tempo real** pelo nome do curso.
+- **Listagem de cursos paginada** com imagem, preço em reais, código, data de lançamento e avaliação em estrelas (com meia estrela): tabela no computador e cartões no celular.
+- **Busca textual no servidor** por nome, código e descrição, sem diferenciar acentos, pelo começo das palavras e pelo radical (*"cursos"* encontra *"curso"*), ordenada por relevância. Consulta 300 ms após a última tecla.
+- **Acessibilidade (WCAG AA):** link "Pular para o conteúdo", rótulo em todo campo, erros associados ao campo, resultado da busca anunciado ao leitor de tela, foco visível, tema claro e escuro conforme o sistema. Ver o [design system](docs/design-system.md).
 - **Cadastro de cursos** com validação de formulário (template-driven forms).
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
@@ -145,9 +146,20 @@ As decisões com contexto e consequências estão em [`docs/adr/`](docs/adr/READ
 
 ### Premissas de capacidade
 
-Porte pequeno: até 100 usuários simultâneos, p95 abaixo de 300 ms e disponibilidade de 99,5% em uma única VPS. Esses números são metas de projeto e **ainda não foram medidos** com teste de carga.
+Porte pequeno: até 100 usuários simultâneos e disponibilidade de 99,5% em uma única VPS (metas de projeto, sem teste de carga concorrente). Requisito do negócio: **nenhuma resposta acima de 3 s** ([ADR 0017](docs/adr/0017-limite-de-3-segundos-por-resposta.md)).
 
-**Medição da busca de imagem** (2026-12-02, máquina de desenvolvimento, sem cache, 16 chamadas ao adaptador da Wikipedia): p50 de 707 ms e p95 de 2061 ms; 2 de 16 nomes caíram na imagem padrão. Pelo caminho síncrono, a meta de 300 ms não é cumprida. A proposta de busca em segundo plano está na [ADR 0013](docs/adr/0013-busca-de-imagem-em-segundo-plano.md), ainda não aceita.
+**Medição de latência** (2026-12-02, máquina de desenvolvimento, API local em modo dev, PostgreSQL 18 no Docker, 5 cursos, requisições em sequência):
+
+| Rota | n | p50 | p95 | máx. |
+|---|---:|---:|---:|---:|
+| `GET /courses` (1ª página) | 200 | 2,1 ms | 3,6 ms | 6,6 ms |
+| `GET /courses?q=angul` (busca textual) | 200 | 1,9 ms | 3,2 ms | 3,8 ms |
+| `GET /courses?q=modulo recursos` | 200 | 1,8 ms | 3,4 ms | 4,7 ms |
+| `GET /courses/1` | 200 | 1,4 ms | 2,2 ms | 3,0 ms |
+| `POST /courses` com `imageUrl` | 20 | 8,8 ms | 11,4 ms | 16,8 ms |
+| `POST /courses` sem `imageUrl` (Wikipedia real) | 10 | 1307 ms | 1604 ms | 1604 ms |
+
+Todas abaixo de 3 s. O cadastro sem imagem depende da Wikipedia e é limitado a 2 s pela busca. Com poucos cursos, o planejador pode preferir ler a tabela inteira; o teste `migrations.test.ts` confere que a consulta de busca consegue usar o índice GIN. Repetir a medição com volume e concorrência reais antes de publicar números de capacidade.
 
 ---
 
@@ -225,7 +237,7 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 
 | Método | Rota | Acesso | Descrição | Sucesso | Erros |
 |---|---|---|---|---|---|
-| `GET` | `/courses` | público | Lista os cursos | `200` | |
+| `GET` | `/courses?q=&page=&pageSize=` | público | Lista paginada; com `q`, busca textual por relevância. Responde `{ items, total, page, pageSize }` | `200` | `400` parâmetro fora dos limites |
 | `GET` | `/courses/:id` | público | Busca um curso | `200` | `400` id inválido · `404` |
 | `POST` | `/courses` | editor, admin | Cria um curso (busca imagem se `imageUrl` for omitida) | `201` + `Location` | `400` · `401` · `403` · `409` código repetido · `413` |
 | `PUT` | `/courses/:id` | editor, admin | Atualiza um curso (o `id` sempre vem da URL) | `200` | `400` · `401` · `403` · `404` · `409` |
@@ -240,6 +252,16 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 | `GET` | `/health/ready` | público | O banco também responde | `200` | `503` + `Retry-After` |
 
 `401` significa sem login (ou sessão vencida); `403`, perfil sem permissão ou `Origin` de outro site. O login responde sempre a mesma mensagem genérica para e-mail inexistente, senha errada, conta bloqueada ou desativada. Toda resposta traz `X-Request-Id`, o mesmo registrado nos logs do Nginx e da API.
+
+### Listagem e busca
+
+| Parâmetro | Padrão | Regras |
+|---|---|---|
+| `q` | vazio (todos) | Até 200 caracteres. Só letras e números contam como termo (até 8); pontuação e operadores são ignorados. Todos os termos precisam aparecer |
+| `page` | `1` | Inteiro a partir de 1 |
+| `pageSize` | `12` | Inteiro de 1 a 50 |
+
+Sem `q`, a ordem é pelo nome. Com `q`, pela relevância: nome e código pesam mais que a descrição ([ADR 0016](docs/adr/0016-busca-textual-no-postgresql.md)).
 
 ### Modelo de curso
 
@@ -303,7 +325,7 @@ Quando um curso é criado sem `imageUrl`, a API ([`wikipedia-image-finder.ts`](m
 3. **Prioridade para tecnologia:** desambiguações como *"(programming language)"* ou *"(software)"* vencem.
 4. **Fallback seguro:** sem resultado relevante, sem internet ou com a Wikipedia indisponível, o curso é salvo com [`default-course.svg`](src/assets/images/default-course.svg). O cadastro **nunca falha** por causa da imagem.
 
-Só imagens **HTTPS da Wikimedia** são aceitas, as consultas têm cache e timeout, e o cliente se identifica via `User-Agent`, conforme a [política da Wikimedia](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits). Para trocar o provedor (ex.: Pexels), basta outro adaptador da porta `ImageFinder`.
+A busca inteira tem **até 2 segundos**; esgotado o tempo, vale o fallback, e o cadastro responde em menos de 3 s ([ADR 0017](docs/adr/0017-limite-de-3-segundos-por-resposta.md)). Só imagens **HTTPS da Wikimedia** são aceitas, as consultas têm cache, e o cliente se identifica via `User-Agent`, conforme a [política da Wikimedia](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits). Para trocar o provedor (ex.: Pexels), basta outro adaptador da porta `ImageFinder`.
 
 ---
 
@@ -315,7 +337,7 @@ PostgreSQL 18, com o schema versionado em migrations Kysely em [`master-bareh-se
 |---|---|---|
 | `users` | Usuários e perfis (`admin`, `editor`) | e-mail `citext` único; `failed_attempts` não negativo; `updated_at` mantido por trigger; trigger recusa `DELETE` (usuários são desativados) |
 | `sessions` | Sessões, guardando só o SHA-256 do token | chave pelo hash; índices em `user_id` (revogação) e `expires_at` (limpeza) |
-| `courses` | Cursos | `CHECK` com os limites do modelo; código único sem diferenciar maiúsculas (índice parcial) |
+| `courses` | Cursos | `CHECK` com os limites do modelo; código único sem diferenciar maiúsculas (índice parcial); `search_vector` gerado com índice GIN para a busca textual |
 | `audit_log` | Auditoria, somente inserção | índices em `(entity, entity_id)` e `at`; trigger recusa `UPDATE` e `DELETE` |
 
 | Nº | Mudança |
@@ -327,6 +349,9 @@ PostgreSQL 18, com o schema versionado em migrations Kysely em [`master-bareh-se
 | 0005 | Cursos de exemplo |
 | 0006 | Remove o índice trigram de `courses`, sem uso: a busca por nome é feita no navegador |
 | 0007 | Trigger que recusa `DELETE` em `users`: a autoria depende de o usuário continuar existindo |
+| 0008 | Busca textual: extensão `unaccent`, configurações `mb_portugues` (radical) e `mb_simples` (prefixo), coluna gerada `search_vector` e índice GIN |
+
+O schema está na 3ª forma normal: cada fato fica em uma tabela só, e `courses` guarda apenas o id do autor, não seus dados. O `search_vector` é derivado, mas mantido pelo próprio banco (coluna gerada), então não há como ficar inconsistente. O `changes` da auditoria guarda um retrato histórico, não um dado a manter atualizado.
 
 ---
 
@@ -432,10 +457,10 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 - **Limite de login por IP em memória:** com mais de uma instância da API, cada uma conta separadamente; o bloqueio por conta, que fica no banco, continua valendo.
 - **Sessões vencidas** são apagadas a cada login, não por rotina agendada.
 - **Versões forçadas em dependência de teste da API:** o `@testcontainers/postgresql`, usado só nos testes de integração, puxa pelo `archiver` versões vulneráveis de `glob` e `minimatch`. O `master-bareh-server/package.json` força versões corrigidas com `overrides` (`glob` 15 e `minimatch` 11), acima das que o `archiver` declara. O `npm audit` dá 0 no frontend e na API. Remover os `overrides` quando o Testcontainers publicar versão com as dependências corrigidas.
-- **Listagem sem paginação:** `GET /api/courses` devolve todos os cursos. A arquitetura de referência pede paginação em listagens; ela entra antes de o catálogo crescer, com mudança de contrato da API.
 - **Chaves estrangeiras sem índice:** `courses.created_by`, `courses.updated_by` e `audit_log.actor_id` não têm índice. Não há impacto, porque nenhuma consulta filtra por essas colunas e o banco recusa `DELETE` em `users` (migration 0007); revisar se uma tela passar a filtrar por autor.
 - **Auditoria feita pela aplicação:** o `audit_log` é gravado pela API, na mesma transação da alteração ([ADR 0015](docs/adr/0015-auditoria-na-aplicacao-na-mesma-transacao.md)). Alterações feitas direto no banco, fora da API, não ficam registradas.
-- **Desempenho não medido:** ver [Premissas de capacidade](#premissas-de-capacidade). A busca de imagem tem medição própria, descrita nessa seção.
+- **Desempenho medido só em sequência e com poucos dados:** ver [Premissas de capacidade](#premissas-de-capacidade). Falta teste de carga com usuários simultâneos.
+- **Imagem padrão quando a Wikipedia demora:** a busca de imagem tem até 2 s; nomes que levariam mais ficam com a imagem padrão, que pode ser trocada na edição.
 - **Imagens genéricas:** nomes fora de tecnologia (ex.: *"Culinária Italiana"*) podem receber a imagem do artigo geral do tema.
 
 ---

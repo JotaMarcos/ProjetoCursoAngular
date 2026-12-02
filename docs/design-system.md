@@ -1,0 +1,94 @@
+# Design system do Master Bareh
+
+Fonte da verdade: [`src/design-system.css`](../src/design-system.css), importado por [`src/styles.css`](../src/styles.css) depois do Bootstrap 5.3. Os componentes usam as classes do Bootstrap; os tokens `--mb-*` redefinem as variáveis dele.
+
+## Identidade
+
+| Pilar | Expressão visual |
+|---|---|
+| Tecnologia e inovação | Índigo na ação principal, links, foco e paginação |
+| Negócio e mercado | Azul-marinho na navegação; verde-petróleo (crescimento) em sucesso e cadastro |
+| Educação | Âmbar nas avaliações, no código do curso e no selo de destaque |
+
+O cabeçalho da lista (`.mb-hero`) une os três num gradiente marinho, índigo e verde-petróleo. A marca (`.mb-brand-mark`) é um capelo em fundo índigo e verde-petróleo.
+
+## Tokens
+
+### Cores (tema claro / escuro)
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--mb-brand-navy` | `#0f172a` | `#0f172a` | Navegação |
+| `--mb-brand-indigo` | `#4338ca` | `#a5b4fc` | Ação principal, links, foco |
+| `--mb-brand-indigo-strong` | `#3730a3` | `#c7d2fe` | Hover e ativo |
+| `--mb-brand-indigo-soft` | `#e0e7ff` | `#1e1b4b` | Hover de linha e paginação |
+| `--mb-brand-teal` | `#0f766e` | `#5eead4` | Sucesso, cadastrar |
+| `--mb-brand-amber` | `#d97706` | `#fbbf24` | Estrelas (elemento gráfico) |
+| `--mb-brand-amber-text` | `#92400e` | `#fde68a` | Texto em âmbar (código, selo) |
+| `--mb-danger` | `#b91c1c` | `#fca5a5` | Exclusão e erro |
+| `--mb-surface` | `#f8fafc` | `#0b1120` | Fundo da página |
+| `--mb-surface-raised` | `#ffffff` | `#111827` | Cartões, tabelas, campos |
+| `--mb-text` | `#0f172a` | `#e2e8f0` | Texto |
+| `--mb-text-muted` | `#475569` | `#94a3b8` | Texto secundário |
+
+### Contraste medido (WCAG 2.2)
+
+| Par | Razão | Mínimo |
+|---|---:|---:|
+| Texto / fundo (claro) | 17,06 | 4,5 |
+| Texto secundário / fundo (claro) | 7,24 | 4,5 |
+| Branco / índigo (botão primário) | 7,90 | 4,5 |
+| Índigo / fundo (link, claro) | 7,55 | 4,5 |
+| Branco / verde-petróleo | 5,47 | 4,5 |
+| Branco / vermelho | 6,47 | 4,5 |
+| Âmbar texto / âmbar suave | 6,37 | 4,5 |
+| Link inativo da navegação | 12,02 | 4,5 |
+| Estrela âmbar / fundo claro | 3,19 | 3,0 (gráfico) |
+| Texto / fundo (escuro) | 15,27 | 4,5 |
+| Texto secundário / fundo (escuro) | 7,34 | 4,5 |
+| Índigo / fundo (link, escuro) | 9,45 | 4,5 |
+| Estrela âmbar / fundo (escuro) | 10,63 | 3,0 (gráfico) |
+
+Toda cor nova entra com o cálculo de contraste nesta tabela.
+
+### Tipografia, forma, elevação e movimento
+
+| Token | Valor | Observação |
+|---|---|---|
+| `--mb-font-sans` | `system-ui`, Segoe UI, Roboto... | Fontes do sistema: sem download e compatível com a CSP `font-src 'self'` |
+| `--mb-font-mono` | `ui-monospace`, Cascadia Code... | Código do curso |
+| `--mb-font-weight-heading` | 700 | Títulos com `letter-spacing` de -0,015em |
+| `--mb-radius-sm` / `--mb-radius` / `--mb-radius-lg` | 0,375 / 0,625 / 1 rem | Campos, botões, cartões |
+| `--mb-shadow-sm` / `--mb-shadow` | duas elevações | Cartões; cabeçalho |
+| `--mb-duration` / `--mb-easing` | 150 ms, `cubic-bezier(0.2, 0, 0, 1)` | Zerados com `prefers-reduced-motion` |
+
+Espaçamento: escala do Bootstrap (`.p-*`, `.m-*`, `.gap-*`), sem valores avulsos.
+
+## Componentes
+
+| Componente | Variantes | Estados | Acessibilidade |
+|---|---|---|---|
+| Botão | `btn-primary` (ação principal), `btn-success` (criar), `btn-outline-primary` (editar), `btn-outline-danger` (excluir), `btn-outline-secondary` (cancelar) | hover, ativo, foco visível, desabilitado, carregando (spinner + "Salvando...") | `type` sempre explícito; ícones com `aria-hidden`; ação por item com `aria-label` ("Excluir Angular: CLI") |
+| Campo de formulário | texto, número, data, URL, área de texto | inválido só depois de tocado ou do envio | `label for`; `aria-describedby` para ajuda e erro; obrigatório marcado com * e explicado no topo |
+| Busca | campo com ícone e botão Limpar | carregando (`aria-busy`), vazio, erro com "Tentar de novo" | `role="search"`; total anunciado em `role="status"` |
+| Lista de cursos | tabela (md+) e cartões (< md) | hover de linha | `caption` oculta, `th scope="col"`; imagem decorativa com `alt=""` |
+| Avaliação | estrelas com meia estrela | | `role="img"` com "Avaliação 4,5 de 5" |
+| Paginação | até 5 números + Anterior e Próxima | atual, desabilitado | `nav aria-label`; `aria-current="page"` |
+| Navegação | marca + links + usuário | link ativo sublinhado | `aria-label="Navegação principal"`; menu recolhível com `aria-expanded` |
+| Aviso | sucesso, erro, atenção | | `role="alert"` para erro; `aria-live="polite"` para sucesso |
+
+## Padrões
+
+- **Página:** título `h1` único; trilha de navegação nos formulários; link "Pular para o conteúdo" antes da navegação.
+- **Responsivo (mobile first):** cartões abaixo de 768 px, tabela a partir disso; nenhum conteúdo com rolagem horizontal no celular.
+- **Tema:** acompanha `prefers-color-scheme` e muda junto se o sistema mudar (`data-bs-theme`).
+- **Textos:** português, sem travessão; mensagens dizem o que aconteceu e o que fazer.
+
+## Faça e não faça
+
+| Faça | Não faça |
+|---|---|
+| Usar `var(--mb-*)` ou a classe do Bootstrap | Escrever cor em hexadecimal em componente |
+| Um botão primário por tela | Dois botões primários lado a lado |
+| Anunciar mudança de lista em `role="status"` | Mudar a lista em silêncio |
+| `alt=""` em imagem decorativa ao lado do nome | Repetir o nome do curso no `alt` |
