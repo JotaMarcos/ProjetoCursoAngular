@@ -30,14 +30,15 @@
 <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
 <div *ngIf="loadError" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
     <span class="me-auto">{{ loadError }}</span>
-    <button type="button" class="btn btn-sm btn-outline-dark" (click)="retry()">Tentar de novo</button>
+    <!-- btn-warning mantém contraste nos dois temas (texto escuro sobre âmbar). -->
+    <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="retry()">Tentar de novo</button>
 </div>
 
 <!-- A lista inteira fica em aria-busy durante a consulta, sem piscar a tela. -->
 <div class="position-relative" [attr.aria-busy]="loading" [class.opacity-50]="loading && result.items.length">
 
     <!-- Telas médias e grandes: tabela. -->
-    <div class="table-responsive d-none d-md-block">
+    <div *ngIf="result.items.length" class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle">
             <caption class="visually-hidden">Lista de cursos</caption>
             <thead>
