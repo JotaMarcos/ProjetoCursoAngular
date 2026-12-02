@@ -25,7 +25,7 @@ export interface SessionCookie {
  */
 export function sessionCookie(secure: boolean): SessionCookie {
   return {
-    name: secure ? '__Host-cm_session' : 'cm_session',
+    name: secure ? '__Host-mb_session' : 'mb_session',
     options: { httpOnly: true, secure, sameSite: 'strict', path: '/' }
   };
 }
