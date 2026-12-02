@@ -16,3 +16,4 @@
 | [0012](0012-modulos-sem-dependencia-direta.md) | Módulos sem dependência direta entre si | aceita | |
 | [0013](0013-busca-de-imagem-em-segundo-plano.md) | Busca de imagem em segundo plano | proposta | |
 | [0014](0014-angular-22-no-frontend.md) | Angular 22 para o frontend | proposta | substitui 0007 |
+| [0015](0015-auditoria-na-aplicacao-na-mesma-transacao.md) | Auditoria gravada pela aplicação, na mesma transação | proposta | substitui 0009 |
