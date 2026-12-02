@@ -36,6 +36,18 @@ test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', asyn
   expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'users']);
 });
 
+test('a busca de cursos usa o índice GIN do vetor de busca', async () => {
+  // Poucas linhas: sem desligar o seqscan o planejador prefere ler a tabela inteira.
+  const plan = await testDb.db.transaction().execute(async trx => {
+    await sql`SET LOCAL enable_seqscan = off`.execute(trx);
+    return sql<{ 'QUERY PLAN': string }>`
+      EXPLAIN SELECT id FROM courses
+      WHERE search_vector @@ (to_tsquery('mb_simples', 'angul:*') || to_tsquery('mb_portugues', 'angul:*'))
+    `.execute(trx);
+  });
+  expect(plan.rows.map(row => row['QUERY PLAN']).join('\n')).toMatch(/courses_search_idx/);
+});
+
 test('audit_log aceita somente INSERT', async () => {
   await sql`INSERT INTO audit_log (action, entity, entity_id) VALUES ('create', 'course', 1)`.execute(testDb.db);
   await expect(sql`UPDATE audit_log SET entity = 'x'`.execute(testDb.db)).rejects.toThrow(/somente INSERT/);

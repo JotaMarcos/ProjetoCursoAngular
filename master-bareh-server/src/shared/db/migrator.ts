@@ -8,6 +8,7 @@ import * as m0004 from './migrations/0004-audit-log.js';
 import * as m0005 from './migrations/0005-seed-courses.js';
 import * as m0006 from './migrations/0006-remover-indice-trigram-sem-uso.js';
 import * as m0007 from './migrations/0007-usuarios-sem-exclusao.js';
+import * as m0008 from './migrations/0008-busca-textual-de-cursos.js';
 
 // Lista explícita em vez de leitura de pasta: funciona igual em src (tsx/Vitest) e em dist.
 // A ordem é a das chaves; uma migration nova sempre entra no fim.
@@ -18,7 +19,8 @@ const MIGRATIONS: Record<string, Migration> = {
   '0004-audit-log': m0004,
   '0005-seed-courses': m0005,
   '0006-remover-indice-trigram-sem-uso': m0006,
-  '0007-usuarios-sem-exclusao': m0007
+  '0007-usuarios-sem-exclusao': m0007,
+  '0008-busca-textual-de-cursos': m0008
 };
 
 export function createMigrator(db: Kysely<any>): Migrator {

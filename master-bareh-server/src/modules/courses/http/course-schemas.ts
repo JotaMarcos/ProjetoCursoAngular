@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+import { COURSE_PAGE } from '../domain/course.js';
+
+/** Query string da listagem: ?q=angular&page=2&pageSize=12. Parâmetros desconhecidos são ignorados. */
+export const courseQuerySchema = z.object({
+  q: z.string().trim().max(200).default(''),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(COURSE_PAGE.maxSize).default(COURSE_PAGE.defaultSize)
+}).transform(({ q, page, pageSize }) => ({ text: q, page, pageSize }));
+
 // Formulários enviam "" para campo opcional vazio: tratado como ausente.
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess(value => (value === '' ? undefined : value), schema.nullish());

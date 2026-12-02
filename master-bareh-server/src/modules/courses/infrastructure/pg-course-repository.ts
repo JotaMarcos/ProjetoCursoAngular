@@ -1,10 +1,10 @@
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 
 import type { Actor } from '../../../shared/actor.js';
 import { recordAudit } from '../../../shared/db/audit.js';
 import type { Database } from '../../../shared/db/schema.js';
-import { duplicateCourseCode, type Course, type CourseInput, type NewCourse } from '../domain/course.js';
-import type { CourseRepository } from '../application/ports.js';
+import { duplicateCourseCode, type Course, type CourseInput, type CoursePage, type NewCourse } from '../domain/course.js';
+import type { CourseRepository, CourseSearch } from '../application/ports.js';
 
 const COLUMNS = [
   'id',
@@ -48,8 +48,25 @@ function toRow(input: CourseInput) {
 export class PgCourseRepository implements CourseRepository {
   constructor(private readonly db: Kysely<Database>) {}
 
-  list(): Promise<Course[]> {
-    return this.db.selectFrom('courses').select(COLUMNS).orderBy('id').execute();
+  async search({ terms, page, pageSize }: CourseSearch): Promise<CoursePage> {
+    // Prefixo em cada termo (enquanto se digita) e todos obrigatórios. Os termos só têm letras e
+    // números (searchTerms) e ainda seguem como parâmetro, nunca concatenados ao SQL.
+    const query = terms.map(term => `${term}:*`).join(' & ');
+    const tsquery = sql`(to_tsquery('mb_simples', ${query}) || to_tsquery('mb_portugues', ${query}))`;
+    const filtered = terms.length
+      ? this.db.selectFrom('courses').where(sql<boolean>`search_vector @@ ${tsquery}`)
+      : this.db.selectFrom('courses');
+
+    const rows = filtered.select(COLUMNS).limit(pageSize).offset((page - 1) * pageSize);
+    const ordered = terms.length
+      ? rows.orderBy(sql`ts_rank(search_vector, ${tsquery})`, 'desc').orderBy('name').orderBy('id')
+      : rows.orderBy('name').orderBy('id');
+
+    const [items, count] = await Promise.all([
+      ordered.execute(),
+      filtered.select(eb => eb.fn.countAll<number>().as('total')).executeTakeFirstOrThrow()
+    ]);
+    return { items, total: Number(count.total), page, pageSize };
   }
 
   async findById(id: number): Promise<Course | null> {

@@ -4,7 +4,7 @@ import type { Actor } from '../../../shared/actor.js';
 import { idParamSchema } from '../../../shared/http/schemas.js';
 import { parse } from '../../../shared/http/validation.js';
 import type { CourseService } from '../application/course-service.js';
-import { courseInputSchema } from './course-schemas.js';
+import { courseInputSchema, courseQuerySchema } from './course-schemas.js';
 
 export interface CourseRouteDeps {
   service: CourseService;
@@ -21,8 +21,8 @@ export interface CourseRouteDeps {
 export function courseRoutes({ service, canEdit, canDelete, actorOf }: CourseRouteDeps): Router {
   const router = Router();
 
-  router.get('/', async (_request, response) => {
-    response.json(await service.list());
+  router.get('/', async (request, response) => {
+    response.json(await service.search(parse(courseQuerySchema, request.query)));
   });
 
   router.get('/:id', async (request, response) => {

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 
 import { CourseService } from '../../src/modules/courses/application/course-service.js';
-import type { CourseRepository, ImageFinder } from '../../src/modules/courses/application/ports.js';
-import type { Course, CourseInput, NewCourse } from '../../src/modules/courses/domain/course.js';
+import type { CourseRepository, CourseSearch, ImageFinder } from '../../src/modules/courses/application/ports.js';
+import { searchTerms, type Course, type CourseInput, type NewCourse } from '../../src/modules/courses/domain/course.js';
 import type { Actor } from '../../src/shared/actor.js';
 import { DomainError } from '../../src/shared/domain-error.js';
 
@@ -10,7 +10,12 @@ import { DomainError } from '../../src/shared/domain-error.js';
 class InMemoryCourseRepository implements CourseRepository {
   courses: Course[] = [];
 
-  async list() { return this.courses; }
+  lastSearch: CourseSearch | null = null;
+
+  async search(search: CourseSearch) {
+    this.lastSearch = search;
+    return { items: this.courses, total: this.courses.length, page: search.page, pageSize: search.pageSize };
+  }
   async findById(id: number) { return this.courses.find(course => course.id === id) ?? null; }
 
   async create(course: NewCourse) {
@@ -47,6 +52,23 @@ class SpyImageFinder implements ImageFinder {
 const actor: Actor = { userId: 1, requestId: null };
 const input: CourseInput = { name: 'Angular: Signals', description: 'Curso de Signals.', price: 19.9, rating: 4 };
 
+describe('searchTerms (regra do domínio)', () => {
+  test('mantém letras com acento e números, em minúsculas', () => {
+    expect(searchTerms('Programação  ANGULAR 21')).toEqual(['programação', 'angular', '21']);
+  });
+
+  test('descarta pontuação e operadores de busca, sem repetir termos', () => {
+    expect(searchTerms("x' & | ! :* () <-> x")).toEqual(['x']);
+    expect(searchTerms(' ;;; ')).toEqual([]);
+  });
+
+  test('limita a 8 termos de até 40 caracteres', () => {
+    const terms = searchTerms(`${'a'.repeat(60)} b c d e f g h i j`);
+    expect(terms).toHaveLength(8);
+    expect(terms[0]).toHaveLength(40);
+  });
+});
+
 describe('CourseService', () => {
   let repository: InMemoryCourseRepository;
   let images: SpyImageFinder;
@@ -56,6 +78,11 @@ describe('CourseService', () => {
     repository = new InMemoryCourseRepository();
     images = new SpyImageFinder();
     service = new CourseService(repository, images);
+  });
+
+  test('a busca repassa ao repositório os termos tratados pelo domínio', async () => {
+    await service.search({ text: 'Angular  Router!', page: 2, pageSize: 5 });
+    expect(repository.lastSearch).toEqual({ terms: ['angular', 'router'], page: 2, pageSize: 5 });
   });
 
   test('sem imagem informada, busca pelo nome do curso', async () => {

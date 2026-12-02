@@ -2,13 +2,32 @@
 
 Como o sistema funciona hoje. Mudanças entram como delta em `openspec/changes/`.
 
-### Requisito: listagem pública
-A API lista todos os cursos para qualquer visitante, ordenados por `id`, sem paginação.
+### Requisito: listagem pública paginada
+A API lista os cursos para qualquer visitante, em páginas (`page` a partir de 1, `pageSize` de 1 a 50, padrão 12), ordenados pelo nome. A resposta é `{ items, total, page, pageSize }`.
 
 #### Cenário: visitante lista os cursos
 - Dado que não há sessão
 - Quando faz `GET /api/courses`
-- Então recebe `200` com a lista de cursos
+- Então recebe `200` com a primeira página e o total de cursos
+
+#### Cenário: parâmetros fora dos limites
+- Quando faz `GET /api/courses?pageSize=51`
+- Então recebe `400`
+
+### Requisito: busca textual
+Com `q`, a API busca em nome, código e descrição, sem diferenciar acentos, pelo começo das palavras e pelo radical em português. Todos os termos precisam aparecer. O resultado vem ordenado por relevância: nome e código pesam mais que a descrição. Pontuação e operadores digitados são ignorados.
+
+#### Cenário: busca pelo começo da palavra e sem acento
+- Dado o curso "Angular: Router", cuja descrição cita "módulo"
+- Quando faz `GET /api/courses?q=rout` ou `GET /api/courses?q=modulo`
+- Então o curso aparece no resultado
+
+#### Cenário: texto com operadores
+- Quando faz `GET /api/courses?q=' %26 | !`
+- Então recebe `200` com todos os cursos, sem erro de sintaxe
+
+### Requisito: tempo de resposta
+Nenhuma resposta passa de 3 segundos. A busca de imagem no cadastro tem até 2 s; esgotado o tempo, o curso recebe a imagem padrão.
 
 ### Requisito: cadastro e edição por editor ou admin
 Editor e admin criam e editam cursos. Os limites dos campos são os do modelo (nome de 1 a 120 caracteres, descrição de 1 a 2000, preço de 0 a 100000, avaliação de 0 a 5). Código único sem diferenciar maiúsculas. Campos fora do modelo são descartados.

@@ -1,11 +1,19 @@
 import type { Actor } from '../../../shared/actor.js';
-import type { Course, CourseInput, NewCourse } from '../domain/course.js';
+import type { Course, CourseInput, CoursePage, NewCourse } from '../domain/course.js';
 
 // Portas: o caso de uso depende destas interfaces, nunca do PostgreSQL ou da Wikipedia.
 // As alterações recebem o Actor: o adaptador grava a autoria e a auditoria na mesma transação.
 
+export interface CourseSearch {
+  /** Termos já tratados pelo domínio (searchTerms); vazio lista todos. */
+  terms: string[];
+  page: number;
+  pageSize: number;
+}
+
 export interface CourseRepository {
-  list(): Promise<Course[]>;
+  /** Com termos, ordena por relevância; sem termos, pelo nome. */
+  search(search: CourseSearch): Promise<CoursePage>;
   findById(id: number): Promise<Course | null>;
   /** Lança DomainError "conflict" se o código já existir. */
   create(course: NewCourse, actor: Actor): Promise<Course>;
