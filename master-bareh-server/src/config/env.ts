@@ -25,7 +25,11 @@ const apiEnvSchema = databaseEnvSchema.extend({
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
   LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
   // Cookie só por HTTPS. Padrão: ligado em produção; em desenvolvimento o ng serve usa HTTP.
-  COOKIE_SECURE: z.enum(['true', 'false']).optional()
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  // Domínios que podem enviar POST/PUT/PATCH/DELETE além do próprio host da API, separados por vírgula.
+  // Necessário quando um proxy em outro domínio repassa /api (ex.: Netlify -> Render; ADR 0018).
+  ALLOWED_ORIGINS: z.string().default('').transform(value => value.split(',').map(host => host.trim().toLowerCase()).filter(Boolean))
+    .pipe(z.array(z.string().regex(/^[a-z0-9.-]+$/, 'use só o domínio, sem https:// nem porta (ex.: master-bareh.netlify.app)')))
 }).transform(env => ({ ...env, COOKIE_SECURE: (env.COOKIE_SECURE ?? String(env.NODE_ENV === 'production')) === 'true' }));
 
 // Primeiro administrador, criado pelo setup só se ainda não existir; opcional.
@@ -40,9 +44,40 @@ export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 export type AdminEnv = z.infer<typeof adminEnvSchema>;
 
+/**
+ * Provedores como o Render entregam a conexão como URL (DATABASE_URL). Ela vira PGHOST, PGPORT,
+ * PGDATABASE, PGUSER e PGPASSWORD; variáveis PG* definidas explicitamente têm prioridade.
+ * A mensagem de erro nunca repete a URL, que contém a senha.
+ */
+export function expandDatabaseUrl(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const raw = source['DATABASE_URL'];
+  if (!raw) {
+    return source;
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error('Configuração inválida nas variáveis de ambiente:\nDATABASE_URL não é uma URL válida.');
+  }
+  if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+    throw new Error('Configuração inválida nas variáveis de ambiente:\nDATABASE_URL deve começar com postgresql://.');
+  }
+  const fromUrl: NodeJS.ProcessEnv = {
+    PGHOST: url.hostname,
+    PGDATABASE: decodeURIComponent(url.pathname.replace(/^\//, '')),
+    PGUSER: decodeURIComponent(url.username),
+    PGPASSWORD: decodeURIComponent(url.password)
+  };
+  if (url.port) {
+    fromUrl['PGPORT'] = url.port;
+  }
+  return { ...fromUrl, ...source };
+}
+
 // Falha rápida na inicialização, com a lista do que está errado.
 export function parseEnv<T extends z.ZodType>(schema: T, source: NodeJS.ProcessEnv = process.env): z.infer<T> {
-  const result = schema.safeParse(source);
+  const result = schema.safeParse(expandDatabaseUrl(source));
   if (!result.success) {
     throw new Error(`Configuração inválida nas variáveis de ambiente:\n${z.prettifyError(result.error)}`);
   }

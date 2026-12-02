@@ -202,4 +202,13 @@ describe('CSRF', () => {
     const response = await call('DELETE', '/courses/1', { cookie: adminCookie, headers: { Origin: 'http://127.0.0.1:4200' } });
     expect(response.status).toBe(204);
   });
+
+  test('origem listada em ALLOWED_ORIGINS (proxy do Netlify) é aceita; subdomínio parecido não', async () => {
+    const evil = await call('POST', '/auth/logout', { headers: { Origin: 'https://site-confiavel.test.evil.example' } });
+    expect(evil.status).toBe(403);
+    const lookalike = await call('POST', '/auth/logout', { headers: { Origin: 'https://evil-site-confiavel.test' } });
+    expect(lookalike.status).toBe(403);
+    const trusted = await call('POST', '/auth/logout', { headers: { Origin: 'https://site-confiavel.test' } });
+    expect(trusted.status).toBe(204);
+  });
 });
