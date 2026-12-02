@@ -201,6 +201,22 @@ npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api p
 
 > Já tem um PostgreSQL instalado na porta 5432? Defina `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `master-bareh-server/.env`.
 
+### Opção C: homologação no Netlify (front) e no Render (API e banco)
+
+Decisão e limites na [ADR 0018](docs/adr/0018-homologacao-no-netlify-e-render.md). Configuração versionada em [`render.yaml`](render.yaml) e [`netlify.toml`](netlify.toml).
+
+1. **Render:** no painel, *New > Blueprint*, escolha este repositório. O Render lê o `render.yaml`, cria o PostgreSQL 18 e a API, e pede três valores:
+   - `ALLOWED_ORIGINS`: o domínio que o Netlify dará ao site, sem `https://` (ex.: `master-bareh.netlify.app`). Se ainda não souber, preencha depois do passo 2 e faça *Manual Deploy*.
+   - `ADMIN_EMAIL` e `ADMIN_PASSWORD` (12+ caracteres): o primeiro administrador.
+2. **Netlify:** *Add new site > Import an existing project*, escolha este repositório. Build, pasta publicada, Node e proxy já vêm do `netlify.toml`.
+3. Se o Render der à API um endereço diferente de `master-bareh-api.onrender.com`, troque o `to` do proxy no `netlify.toml`.
+4. Valide pelo endereço do Netlify (a primeira chamada pode levar cerca de 1 minuto, porque a API gratuita hiberna):
+   ```bash
+   API_URL=https://<seu-site>.netlify.app/api/courses SMOKE_EMAIL=<admin> SMOKE_PASSWORD=<senha> bash scripts/smoke-test.sh
+   ```
+
+> ⚠️ O PostgreSQL gratuito do Render **expira 30 dias após a criação** (14 dias de carência para upgrade) e não tem backup. Use para homologação, não para dados reais.
+
 ### Scripts disponíveis
 
 | Comando | Descrição |
@@ -210,6 +226,8 @@ npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api p
 | `npm run db:up` / `npm run db:down` | Sobe ou derruba o banco de desenvolvimento |
 | `npm run build` | Build de produção do frontend em `dist/master-bareh` |
 | `npm test -- --watch=false` | Testes do frontend |
+| `npm run lint` | ESLint do frontend (TypeScript, templates e regras de acessibilidade do angular-eslint) |
+| `npm --prefix master-bareh-server run lint` | ESLint da API (typescript-eslint) |
 | `npm run test:server` | Testes da API (unitários e de integração; exige Docker) |
 
 ### Variáveis de ambiente
@@ -221,6 +239,8 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`master-bareh
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | porta `5432` | Conexão com o PostgreSQL (obrigatórias) |
 | `HOST` / `PORT` | `127.0.0.1` / `3100` | Interface e porta da API |
 | `TRUST_PROXY` | `0` | Proxies confiáveis à frente da API (no Compose, `1`) |
+| `DATABASE_URL` | | Alternativa às `PG*`, no formato `postgresql://usuario:senha@host:porta/banco` (Render). As `PG*` explícitas têm prioridade |
+| `ALLOWED_ORIGINS` | vazio | Domínios de um proxy confiável em outro host que podem enviar escritas (ex.: `master-bareh.netlify.app`), sem `https://`, separados por vírgula |
 | `LOG_LEVEL` | `info` | `fatal` a `trace`, ou `silent` |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requisições por IP por minuto |
 | `IMAGE_SEARCH` | `on` | `off` desliga a busca de imagem na web |
@@ -389,7 +409,7 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 npm test -- --watch=false   # Frontend: 48 testes (Vitest + jsdom)
 npm run test:server         # API: 56 unitários + 42 de integração (PostgreSQL via Testcontainers)
 npm run arch                 # API: dependências entre camadas e módulos (dependency-cruiser)
-bash scripts/smoke-test.sh  # 36 verificações na API em execução, com login (Git Bash, Linux ou macOS)
+bash scripts/smoke-test.sh  # 38 verificações na API em execução, com login (Git Bash, Linux ou macOS)
 
 # Um arquivo só (a partir de master-bareh-server/):
 npx vitest run test/unit/auth-service.test.ts
@@ -471,7 +491,7 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 - **Camadas:** `domain` (regras, sem dependências externas), `application` (casos de uso e portas), `infrastructure` (adaptadores) e `http` (rotas). Veja a [ADR 0002](docs/adr/0002-monolito-modular-hexagonal-com-postgresql.md).
 - **Comunicação entre módulos:** por parâmetro ou porta, nunca por import direto ([ADR 0012](docs/adr/0012-modulos-sem-dependencia-direta.md)).
 - **Especificações:** [`openspec/specs/`](openspec/specs/) descreve, por capacidade, como o sistema funciona hoje. Mudanças de comportamento devem atualizar a especificação correspondente.
-- **Antes de integrar uma mudança:** em `master-bareh-server/`, rode `npm run typecheck`, `npm run test:unit`, `npm run test:integration` e `npm run arch`. Na raiz, rode `npm test -- --watch=false` e `npm run build`.
+- **Antes de integrar uma mudança:** em `master-bareh-server/`, rode `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration` e `npm run arch`. Na raiz, rode `npm run lint`, `npm test -- --watch=false` e `npm run build`.
 
 ---
 
@@ -480,7 +500,7 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 1. Crie uma branch a partir da `main`: `git checkout -b feat/minha-melhoria`
 2. Garanta que tudo passa:
    ```bash
-   npm test -- --watch=false && npm run test:server && npm run build
+   npm run lint && npm --prefix master-bareh-server run lint && npm test -- --watch=false && npm run test:server && npm run build
    ```
 3. Use [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `chore:`, `docs:`)
 4. Abra um Pull Request descrevendo o que mudou e como testar

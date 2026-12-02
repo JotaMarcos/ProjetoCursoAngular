@@ -19,4 +19,4 @@ O delta já está aplicado em `openspec/specs/catalogo-de-cursos/spec.md` (lista
 - [x] 4.1 Suítes: API 109 testes, front 54 testes, build · evidência: `npm run test:server`, `npm test`, `npm run build`
 - [x] 4.2 Teste de fumaça contra a API local · evidência: `scripts/smoke-test.sh` 38/38 (três execuções; uma execução anterior falhou sem o login chegar à API e não se repetiu)
 - [x] 4.3 Verificação arquitetural determinística · evidência: `npm run arch`
-- [ ] 4.4 Aceite das ADRs 0016 e 0017 pelo usuário
+- [x] 4.4 Aceite das ADRs 0016 e 0017 pelo usuário · evidência: aceite em 2026-12-02
