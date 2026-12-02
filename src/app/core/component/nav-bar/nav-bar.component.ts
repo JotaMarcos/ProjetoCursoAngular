@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../../auth/auth.service';
@@ -7,6 +7,7 @@ import { roleLabel } from '../../../auth/user';
 @Component({
   selector: 'app-nav-bar',
   templateUrl: './nav-bar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 

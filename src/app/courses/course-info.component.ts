@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -10,10 +11,12 @@ import { CourseService } from './course.service';
 
 @Component({
   templateUrl: './course-info.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class CourseInfoComponent implements OnInit {
-  course: Course;
+  // Atribuído no ngOnInit: vazio no cadastro, ou vindo da API na edição.
+  course!: Course;
   errorMessage = '';
   constructor(private activatedRoute: ActivatedRoute, private router: Router, private courseService: CourseService){}
   ngOnInit(): void {

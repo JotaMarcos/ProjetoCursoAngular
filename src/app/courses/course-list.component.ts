@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   inject,
-  OnInit
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { AuthService } from '../auth/auth.service';
@@ -11,6 +12,7 @@ import { CourseService } from './course.service';
 
 @Component({
   templateUrl: './course-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 

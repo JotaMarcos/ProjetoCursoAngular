@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -28,7 +28,7 @@ describe('CourseListComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CourseModule],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: CourseService, useValue: courseService }]
+      providers: [provideRouter([]), provideHttpClient(withXhr()), provideHttpClientTesting(), { provide: CourseService, useValue: courseService }]
     }).compileComponents();
   });
 
