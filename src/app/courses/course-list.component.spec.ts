@@ -136,6 +136,7 @@ describe('CourseListComponent', () => {
     courseService.search.mockReturnValue(throwError(() => new Error('offline')));
     const fixture = render();
     expect(element(fixture).querySelector('[role="alert"]')?.textContent).toContain('Não foi possível carregar os cursos');
+    expect(element(fixture).querySelector('table')).toBeNull();
 
     courseService.search.mockReturnValue(of(page(courses)));
     fixture.componentInstance.retry();
