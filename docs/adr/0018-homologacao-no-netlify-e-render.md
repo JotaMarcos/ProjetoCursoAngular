@@ -1,6 +1,6 @@
 # 0018 · Homologação no Netlify (front) e no Render (API e banco)
 
-Status: proposta
+Status: aceita
 Data: 2026-12-02
 
 ## Contexto

@@ -19,4 +19,4 @@
 | [0015](0015-auditoria-na-aplicacao-na-mesma-transacao.md) | Auditoria gravada pela aplicação, na mesma transação | aceita | substitui 0009 |
 | [0016](0016-busca-textual-no-postgresql.md) | Busca textual no PostgreSQL, com listagem paginada | aceita | |
 | [0017](0017-limite-de-3-segundos-por-resposta.md) | Limite de 3 segundos por resposta da API | aceita | substitui 0011 |
-| [0018](0018-homologacao-no-netlify-e-render.md) | Homologação no Netlify (front) e no Render (API e banco) | proposta | |
+| [0018](0018-homologacao-no-netlify-e-render.md) | Homologação no Netlify (front) e no Render (API e banco) | aceita | |
