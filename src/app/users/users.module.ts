@@ -11,7 +11,7 @@ import { UsersComponent } from './users.component';
   imports: [
     CommonModule,
     FormsModule,
-    RouterModule.forChild([{ path: 'users', component: UsersComponent, canActivate: [isAdmin], title: 'Usuários · Course Manager' }])
+    RouterModule.forChild([{ path: 'users', component: UsersComponent, canActivate: [isAdmin], title: 'Usuários · Master Bareh' }])
   ]
 })
 export class UsersModule {}

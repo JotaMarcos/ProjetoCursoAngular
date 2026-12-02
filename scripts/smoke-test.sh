@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Teste de fumaça da API do Course Manager.
+# Teste de fumaça da API do Master Bareh.
 # Uso (com a API rodando):  bash scripts/smoke-test.sh
 # Outra URL:                API_URL=http://127.0.0.1:4000/api/courses bash scripts/smoke-test.sh
 # Pelo Nginx (HTTPS local): API_URL=https://localhost:8443/api/courses INSECURE=1 bash scripts/smoke-test.sh
@@ -51,7 +51,7 @@ expect_status() { # descrição esperado obtido
 field() { node -e 'const o=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const v=process.argv[2].split(".").reduce((a,k)=>a?.[k],o);console.log(v===undefined?"":v)' "$BODY" "$1"; }
 header() { grep -i "^$1:" "$HEADERS" | head -1 | cut -d' ' -f2- | tr -d '\r'; }
 
-printf "${BOLD}Course Manager · teste de fumaça da API${RESET}\nAlvo: %s\n" "$BASE"
+printf "${BOLD}Master Bareh · teste de fumaça da API${RESET}\nAlvo: %s\n" "$BASE"
 
 if ! curl -s "${TLS[@]}" -o /dev/null --max-time 3 "$BASE"; then
   printf "${RED}A API não respondeu em %s.${RESET} Inicie com: npm run server\n" "$BASE"

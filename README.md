@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎓 Course Manager
+# 🎓 Master Bareh
 
 **Aplicação full stack para gerenciamento de cursos: Angular 21 no frontend e API REST em Node.js, TypeScript e PostgreSQL, implantada com Docker Compose e Nginx com HTTPS.**
 
@@ -108,7 +108,7 @@ flowchart LR
 ### Backend: monólito modular hexagonal
 
 ```text
-course-manager-server/src/
+master-bareh-server/src/
 ├── config/env.ts                  # Variáveis de ambiente validadas com Zod (falha rápida)
 ├── modules/
 │   ├── courses/
@@ -162,8 +162,8 @@ Porte pequeno: até 100 usuários simultâneos, p95 abaixo de 300 ms e disponibi
 ### Opção A: tudo no Docker (produção ou demonstração)
 
 ```bash
-git clone https://github.com/JotaMarcos/ProjetoCursoAngular.git
-cd ProjetoCursoAngular
+git clone https://github.com/JotaMarcos/master-bareh.git
+cd master-bareh
 cp .env.example .env        # troque todas as senhas marcadas com "troque"
 docker compose up -d --build --wait
 ```
@@ -178,16 +178,16 @@ Acesse **https://localhost**. No primeiro start o Nginx gera um certificado auto
 
 ```bash
 npm ci
-cd course-manager-server && npm ci && cd ..
+cd master-bareh-server && npm ci && cd ..
 cp .env.example .env
-cp course-manager-server/.env.example course-manager-server/.env
+cp master-bareh-server/.env.example master-bareh-server/.env
 
 npm run db:up        # PostgreSQL em 127.0.0.1, migrations e administrador inicial
 npm run server       # Terminal 1: API em http://127.0.0.1:3100 (recarrega ao salvar)
 npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api para a API)
 ```
 
-> Já tem um PostgreSQL instalado na porta 5432? Defina `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `course-manager-server/.env`.
+> Já tem um PostgreSQL instalado na porta 5432? Defina `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `master-bareh-server/.env`.
 
 ### Scripts disponíveis
 
@@ -196,13 +196,13 @@ npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api p
 | `npm start` | Servidor de desenvolvimento do Angular |
 | `npm run server` | API em modo de desenvolvimento (`tsx --watch`) |
 | `npm run db:up` / `npm run db:down` | Sobe ou derruba o banco de desenvolvimento |
-| `npm run build` | Build de produção do frontend em `dist/course-manager` |
+| `npm run build` | Build de produção do frontend em `dist/master-bareh` |
 | `npm test -- --watch=false` | Testes do frontend |
 | `npm run test:server` | Testes da API (unitários e de integração; exige Docker) |
 
 ### Variáveis de ambiente
 
-Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`course-manager-server/.env.example`](course-manager-server/.env.example) (API em desenvolvimento). A API valida tudo na inicialização e não sobe com configuração inválida.
+Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`master-bareh-server/.env.example`](master-bareh-server/.env.example) (API em desenvolvimento). A API valida tudo na inicialização e não sobe com configuração inválida.
 
 | Variável | Padrão | Descrição |
 |---|---|---|
@@ -295,7 +295,7 @@ Erros de validação retornam a lista de problemas; os demais, uma mensagem gen�
 
 ## 🖼 Imagem automática no cadastro
 
-Quando um curso é criado sem `imageUrl`, a API ([`wikipedia-image-finder.ts`](course-manager-server/src/modules/courses/infrastructure/wikipedia-image-finder.ts)) consulta a Wikipedia em português e em inglês:
+Quando um curso é criado sem `imageUrl`, a API ([`wikipedia-image-finder.ts`](master-bareh-server/src/modules/courses/infrastructure/wikipedia-image-finder.ts)) consulta a Wikipedia em português e em inglês:
 
 1. **Termos tentados em ordem:** nome completo, depois a tecnologia principal (antes do `:`), depois a primeira palavra.
    *"Angular: Signals"* tenta `Angular Signals` e depois `Angular`. Palavras genéricas de nome de curso (*introdução, curso, fundamentos, iniciantes, de, ao*…) são ignoradas: *"Introdução ao Python"* vira `Python`.
@@ -309,7 +309,7 @@ Só imagens **HTTPS da Wikimedia** são aceitas, as consultas têm cache e timeo
 
 ## 🗄 Dados
 
-PostgreSQL 18, com o schema versionado em migrations Kysely em [`course-manager-server/src/shared/db/migrations/`](course-manager-server/src/shared/db/migrations/). Cada migration tem `up` e `down`, e a suíte de integração executa a reversão.
+PostgreSQL 18, com o schema versionado em migrations Kysely em [`master-bareh-server/src/shared/db/migrations/`](master-bareh-server/src/shared/db/migrations/). Cada migration tem `up` e `down`, e a suíte de integração executa a reversão.
 
 | Tabela | Função | Restrições e índices |
 |---|---|---|
@@ -365,7 +365,7 @@ npm run test:server         # API: 56 unitários + 42 de integração (PostgreSQ
 npm run arch                 # API: dependências entre camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # 36 verificações na API em execução, com login (Git Bash, Linux ou macOS)
 
-# Um arquivo só (a partir de course-manager-server/):
+# Um arquivo só (a partir de master-bareh-server/):
 npx vitest run test/unit/auth-service.test.ts
 # Smoke test pela pilha Docker em HTTPS (certificado autoassinado):
 API_URL=https://localhost/api/courses INSECURE=1 bash scripts/smoke-test.sh
@@ -404,7 +404,7 @@ A API não está rodando ou o banco não subiu. Confira `npm run db:up`, depois 
 <details>
 <summary><b><code>ports are not available: ... 5432</code> no <code>npm run db:up</code></b></summary>
 
-Já existe um PostgreSQL instalado na máquina. Use `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `course-manager-server/.env`.
+Já existe um PostgreSQL instalado na máquina. Use `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `master-bareh-server/.env`.
 </details>
 
 <details>
@@ -448,7 +448,7 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 - **Camadas:** `domain` (regras, sem dependências externas), `application` (casos de uso e portas), `infrastructure` (adaptadores) e `http` (rotas). Veja a [ADR 0002](docs/adr/0002-monolito-modular-hexagonal-com-postgresql.md).
 - **Comunicação entre módulos:** por parâmetro ou porta, nunca por import direto ([ADR 0012](docs/adr/0012-modulos-sem-dependencia-direta.md)).
 - **Especificações:** [`openspec/specs/`](openspec/specs/) descreve, por capacidade, como o sistema funciona hoje. Mudanças de comportamento devem atualizar a especificação correspondente.
-- **Antes de integrar uma mudança:** em `course-manager-server/`, rode `npm run typecheck`, `npm run test:unit`, `npm run test:integration` e `npm run arch`. Na raiz, rode `npm test -- --watch=false` e `npm run build`.
+- **Antes de integrar uma mudança:** em `master-bareh-server/`, rode `npm run typecheck`, `npm run test:unit`, `npm run test:integration` e `npm run arch`. Na raiz, rode `npm test -- --watch=false` e `npm run build`.
 
 ---
 

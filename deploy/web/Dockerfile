@@ -17,8 +17,8 @@ RUN apk add --no-cache openssl \
  && chown nginx:nginx /etc/nginx/certs \
  && rm -f /etc/nginx/conf.d/default.conf
 COPY --chmod=755 deploy/web/10-self-signed-cert.sh /docker-entrypoint.d/
-COPY deploy/web/nginx.conf /etc/nginx/conf.d/course-manager.conf
+COPY deploy/web/nginx.conf /etc/nginx/conf.d/master-bareh.conf
 COPY deploy/web/security-headers.conf /etc/nginx/snippets/security-headers.conf
-COPY --from=build /app/dist/course-manager/browser /usr/share/nginx/html
+COPY --from=build /app/dist/master-bareh/browser /usr/share/nginx/html
 USER nginx
 EXPOSE 8080 8443

@@ -17,15 +17,15 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it(`should have as title 'course-manager'`, () => {
+  it(`should have as title 'master-bareh'`, () => {
     const fixture = TestBed.createComponent(AppComponent);
-    expect(fixture.componentInstance.title).toEqual('course-manager');
+    expect(fixture.componentInstance.title).toEqual('master-bareh');
   });
 
   it('should render the nav bar', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled: HTMLElement = fixture.nativeElement;
-    expect(compiled.querySelector('.navbar-brand')?.textContent).toContain('Course Manager');
+    expect(compiled.querySelector('.navbar-brand')?.textContent).toContain('Master Bareh');
   });
 });

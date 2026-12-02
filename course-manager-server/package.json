@@ -1,7 +1,7 @@
 {
-  "name": "course-manager-server",
+  "name": "master-bareh-server",
   "version": "2.0.0",
-  "description": "API REST de cursos usada pelo course-manager (Angular).",
+  "description": "API REST de cursos usada pelo master-bareh (Angular).",
   "private": true,
   "type": "module",
   "main": "dist/main.js",

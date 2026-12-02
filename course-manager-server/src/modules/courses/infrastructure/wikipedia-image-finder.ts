@@ -4,7 +4,7 @@ import type { Logger } from '../../../shared/logger.js';
 import { DEFAULT_COURSE_IMAGE } from '../domain/course.js';
 import type { ImageFinder } from '../application/ports.js';
 
-const USER_AGENT = 'course-manager-server/2.0 (https://github.com/JotaMarcos/ProjetoCursoAngular)';
+const USER_AGENT = 'master-bareh-server/2.0 (https://github.com/JotaMarcos/master-bareh)';
 const WIKIS = ['pt', 'en'] as const;
 const TIMEOUT_MS = 6000;
 const CACHE_LIMIT = 500;

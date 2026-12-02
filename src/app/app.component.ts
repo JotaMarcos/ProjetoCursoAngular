@@ -9,7 +9,7 @@ import { AuthService } from './auth/auth.service';
   standalone: false
 })
 export class AppComponent {
-  title = 'course-manager';
+  title = 'master-bareh';
 
   constructor() {
     // Descobre se já existe sessão (cookie) sem atrasar a abertura da lista pública.

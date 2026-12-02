@@ -6,7 +6,7 @@ export type { Logger };
 export function createLogger(level: string): Logger {
   return pino({
     level,
-    base: { service: 'course-manager-api' },
+    base: { service: 'master-bareh-api' },
     timestamp: pino.stdTimeFunctions.isoTime,
     redact: {
       paths: ['password', 'email', '*.password', '*.email', 'req.headers.cookie', 'res.headers["set-cookie"]'],

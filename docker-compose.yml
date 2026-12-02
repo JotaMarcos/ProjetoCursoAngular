@@ -1,8 +1,8 @@
-name: course-manager
+name: master-bareh
 
 x-api-image: &api-image
-  build: ./course-manager-server
-  image: course-manager-api:local
+  build: ./master-bareh-server
+  image: master-bareh-api:local
 
 x-hardening: &hardening
   read_only: true
@@ -84,7 +84,7 @@ services:
     build:
       context: .
       dockerfile: deploy/web/Dockerfile
-    image: course-manager-web:local
+    image: master-bareh-web:local
     restart: unless-stopped
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
