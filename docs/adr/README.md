@@ -15,3 +15,4 @@
 | [0011](0011-busca-de-imagem-sincrona-com-fallback.md) | Busca de imagem síncrona na criação, com fallback | aceita | |
 | [0012](0012-modulos-sem-dependencia-direta.md) | Módulos sem dependência direta entre si | aceita | |
 | [0013](0013-busca-de-imagem-em-segundo-plano.md) | Busca de imagem em segundo plano | proposta | |
+| [0014](0014-angular-22-no-frontend.md) | Angular 22 para o frontend | proposta | substitui 0007 |

@@ -2,11 +2,11 @@
 
 # 🎓 Master Bareh
 
-**Aplicação full stack para gerenciamento de cursos: Angular 21 no frontend e API REST em Node.js, TypeScript e PostgreSQL, implantada com Docker Compose e Nginx com HTTPS.**
+**Aplicação full stack para gerenciamento de cursos: Angular 22 no frontend e API REST em Node.js, TypeScript e PostgreSQL, implantada com Docker Compose e Nginx com HTTPS.**
 
-[![Angular](https://img.shields.io/badge/Angular-21.2_LTS-DD0031?logo=angular&logoColor=white)](https://angular.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Node.js](https://img.shields.io/badge/Node.js-22.12%2B%20%7C%2024%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Angular](https://img.shields.io/badge/Angular-22.3-DD0031?logo=angular&logoColor=white)](https://angular.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0_|_5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Node.js](https://img.shields.io/badge/Node.js-22.22%2B%20%7C%2024.15%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/Express-5.3-000000?logo=express&logoColor=white)](https://expressjs.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
@@ -53,12 +53,12 @@
 
 | Tecnologia | Versão | Uso |
 |---|---|---|
-| [Angular](https://angular.dev) | 21.2 (LTS) | Framework SPA: NgModules, Router, Forms, HttpClient |
-| [TypeScript](https://www.typescriptlang.org) | 5.9 | Linguagem, com `strictTemplates` habilitado |
+| [Angular](https://angular.dev) | 22.3 | Framework SPA: NgModules, Router, Forms, HttpClient |
+| [TypeScript](https://www.typescriptlang.org) | 6.0 | Linguagem, com `strict` e `strictTemplates` habilitados |
 | [RxJS](https://rxjs.dev) | 7.8 | Programação reativa nas chamadas HTTP |
 | [Bootstrap](https://getbootstrap.com) | 5.3 | Layout e componentes visuais |
 | [Font Awesome Free](https://fontawesome.com) | 7.3 | Ícones |
-| [Angular CLI / `@angular/build`](https://angular.dev/tools/cli) | 21.2 | Build com esbuild e dev server com proxy para `/api` |
+| [Angular CLI / `@angular/build`](https://angular.dev/tools/cli) | 22.3 | Build com esbuild e dev server com proxy para `/api` |
 
 ### Backend
 
@@ -83,7 +83,7 @@
 | [Vitest](https://vitest.dev) | Testes do frontend (jsdom) e da API |
 | [Testcontainers](https://testcontainers.com) | Testes de integração da API contra um PostgreSQL real |
 
-> **Por que Angular 21 e não 22?** O Angular 21 é a versão **LTS** (suporte até maio de 2027). O Angular 22 exige Node `^22.22.3 || ^24.15` e TypeScript 6, sem ganho funcional para este projeto. A migração fica recomendada para quando o ambiente estiver no Node 24 LTS.
+> **Versões do Node e do TypeScript:** o frontend (Angular 22) exige Node `^22.22.3 || ^24.15.0 || >=26.0.0` e TypeScript 6.0; a API continua no TypeScript 5.9. A imagem Docker usa Node 24 LTS. A decisão está na [ADR 0014](docs/adr/0014-angular-22-no-frontend.md).
 
 ---
 
@@ -430,11 +430,9 @@ Bug do npm 10 ao resolver os *peer deps* opcionais do Vitest quando o `package-l
 - **Sem segundo fator (MFA) e sem recuperação de senha por e-mail:** quem esquece a senha depende do administrador.
 - **Limite de login por IP em memória:** com mais de uma instância da API, cada uma conta separadamente; o bloqueio por conta, que fica no banco, continua valendo.
 - **Sessões vencidas** são apagadas a cada login, não por rotina agendada.
-- **Vulnerabilidade moderada em ferramentas de desenvolvimento:** o `npm audit` aponta o `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), negação de serviço por padrão de glob) em dois lugares, ambos fora do que vai para produção:
-  - no frontend, dentro do `@angular/cli`, usado só no build; a correção exige o Angular 22;
-  - na API, dentro do `@testcontainers/postgresql`, usado só nos testes de integração; a imagem Docker remove as dependências de desenvolvimento (`npm prune --omit=dev`). Não há versão corrigida na linha 9 do `minimatch`, e o `npm audit fix --force` rebaixaria o Testcontainers para a versão 10.
+- **Vulnerabilidades moderadas em ferramenta de teste da API:** no frontend, o `npm audit` não aponta nada. Na API, aponta 7 itens moderados, todos dentro do `@testcontainers/postgresql`, usado só nos testes de integração. A cadeia passa por `archiver`, `glob` ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)) e `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)). `npm audit --omit=dev` não encontra nada, e a imagem Docker remove as dependências de desenvolvimento (`npm prune --omit=dev`). O `npm audit fix --force` rebaixaria o Testcontainers para a versão 10.
 
-  Os padrões de glob vêm do próprio projeto, nunca do usuário, o que torna o risco aceitável até as dependências publicarem a correção.
+  Os padrões de glob vêm do próprio projeto, nunca do usuário, o que torna o risco aceitável até o Testcontainers publicar a correção.
 - **Listagem sem paginação:** `GET /api/courses` devolve todos os cursos. A arquitetura de referência pede paginação em listagens; ela entra antes de o catálogo crescer, com mudança de contrato da API.
 - **Chaves estrangeiras sem índice:** `courses.created_by`, `courses.updated_by` e `audit_log.actor_id` não têm índice. Não há impacto hoje, porque usuários não são excluídos; revisar se essa regra mudar.
 - **Desempenho não medido:** ver [Premissas de capacidade](#premissas-de-capacidade). A busca de imagem tem medição própria, descrita nessa seção.
