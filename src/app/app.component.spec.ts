@@ -17,9 +17,19 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it(`should have as title 'master-bareh'`, () => {
+  it('o link "Pular para o conteúdo" leva o foco ao <main> sem mudar a rota', () => {
     const fixture = TestBed.createComponent(AppComponent);
-    expect(fixture.componentInstance.title).toEqual('master-bareh');
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(element);
+
+    const skip = element.querySelector<HTMLAnchorElement>('.skip-link')!;
+    const event = new MouseEvent('click', { cancelable: true });
+    skip.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement?.id).toBe('conteudo');
+    element.remove();
   });
 
   it('should render the nav bar', () => {

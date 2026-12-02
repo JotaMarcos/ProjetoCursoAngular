@@ -6,7 +6,9 @@ import type { ImageFinder } from '../application/ports.js';
 
 const USER_AGENT = 'master-bareh-server/2.0 (https://github.com/JotaMarcos/master-bareh)';
 const WIKIS = ['pt', 'en'] as const;
-const TIMEOUT_MS = 6000;
+// Orçamento total da busca (ADR 0017): somado ao INSERT, o cadastro responde em menos de 3 s.
+// Esgotado o tempo, o curso recebe a imagem padrão; o cadastro nunca falha por causa dela.
+const TIMEOUT_MS = 2000;
 const CACHE_LIMIT = 500;
 // Desambiguações aceitas: "Python (programming language)" sim, "Python (gênero)" não.
 const TECH_QUALIFIER = /software|program|framework|language|linguagem|biblioteca|library|computa|database|banco de dados|operating system|sistema operacional/;

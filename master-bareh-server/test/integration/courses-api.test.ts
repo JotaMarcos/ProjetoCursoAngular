@@ -50,12 +50,49 @@ const send = (method: string, path: string, body?: unknown): Promise<JsonRespons
 });
 
 describe('GET /api/courses', () => {
-  test('lista os cursos iniciais, com data ISO e preço numérico', async () => {
-    const response = await send('GET', '');
+  const search = async (query: string) => {
+    const response = await send('GET', query);
     expect(response.status).toBe(200);
-    const courses = await response.json();
-    expect(courses).toHaveLength(5);
-    expect(courses[0]).toMatchObject({ id: 1, name: 'Angular: CLI', price: 12.99, rating: 3, duration: 120, releaseDate: '2019-11-02' });
+    return response.json();
+  };
+  const names = (page: { items: { name: string }[] }) => page.items.map(course => course.name);
+
+  test('lista paginada em ordem de nome, com data ISO e preço numérico', async () => {
+    const page = await search('');
+    expect(page).toMatchObject({ total: 5, page: 1, pageSize: 12 });
+    expect(names(page)).toEqual(['Angular: Animations', 'Angular: CLI', 'Angular: Forms', 'Angular: HTTP', 'Angular: Router']);
+    expect(page.items[1]).toMatchObject({ id: 1, price: 12.99, rating: 3, duration: 120, releaseDate: '2019-11-02' });
+  });
+
+  test('busca textual: prefixo, sem acento, radical e código', async () => {
+    expect(names(await search('?q=rout'))).toEqual(['Angular: Router']);
+    expect((await search('?q=modulo')).total).toBe(3);
+    expect((await search('?q=conhecimentos')).total).toBe(5);
+    expect(names(await search('?q=xlf'))).toEqual(['Angular: CLI']);
+    expect(names(await search('?q=recursos%20cli'))).toEqual(['Angular: CLI']);
+    expect((await search('?q=inexistente')).total).toBe(0);
+  });
+
+  test('o índice de busca acompanha a edição do curso', async () => {
+    await send('PUT', '/1', { ...validCourse, name: 'Kubernetes na prática' });
+    expect(names(await search('?q=kubernetes'))).toEqual(['Kubernetes na prática']);
+  });
+
+  test('paginação devolve a fatia pedida e o total', async () => {
+    const page = await search('?page=3&pageSize=2');
+    expect(page).toMatchObject({ total: 5, page: 3, pageSize: 2 });
+    expect(names(page)).toEqual(['Angular: Router']);
+  });
+
+  test('texto com operadores de busca não quebra a consulta', async () => {
+    expect((await search(`?q=${encodeURIComponent("' & | ! :* <->")}`)).total).toBe(5);
+  });
+
+  test('parâmetros fora dos limites retornam 400', async () => {
+    expect((await send('GET', '?pageSize=0')).status).toBe(400);
+    expect((await send('GET', '?pageSize=51')).status).toBe(400);
+    expect((await send('GET', '?page=abc')).status).toBe(400);
+    expect((await send('GET', `?q=${'a'.repeat(201)}`)).status).toBe(400);
   });
 
   test('busca por id existente, inexistente e inválido', async () => {
@@ -127,7 +164,7 @@ describe('PUT e DELETE /api/courses/:id', () => {
 
   test('PUT em id inexistente retorna 404 sem criar registro', async () => {
     expect((await send('PUT', '/999', validCourse)).status).toBe(404);
-    expect(await (await send('GET', '')).json()).toHaveLength(5);
+    expect((await (await send('GET', '')).json()).total).toBe(5);
   });
 
   test('DELETE remove e depois retorna 404', async () => {

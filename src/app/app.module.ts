@@ -1,5 +1,7 @@
+import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors, withInterceptorsFromDi, withXhr } from '@angular/common/http';
-import { NgModule, provideZoneChangeDetection } from '@angular/core';
+import localePt from '@angular/common/locales/pt';
+import { DEFAULT_CURRENCY_CODE, LOCALE_ID, NgModule, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -9,6 +11,9 @@ import { AuthModule } from './auth/auth.module';
 import { CoreModule } from './core/core.module';
 import { CourseModule } from './courses/course.module';
 import { UsersModule } from './users/users.module';
+
+// Datas, números e moeda no padrão brasileiro (R$ 12,99; 02/11/2019).
+registerLocaleData(localePt);
 
 @NgModule({
   declarations: [
@@ -24,7 +29,9 @@ import { UsersModule } from './users/users.module';
   ],
   providers: [
     provideZoneChangeDetection(),
-    provideHttpClient(withXhr(), withInterceptorsFromDi(), withInterceptors([authInterceptor]))
+    provideHttpClient(withXhr(), withInterceptorsFromDi(), withInterceptors([authInterceptor])),
+    { provide: LOCALE_ID, useValue: 'pt-BR' },
+    { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' }
   ],
   bootstrap: [AppComponent]
 })

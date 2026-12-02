@@ -1,0 +1,267 @@
+/*
+ * Design system do Master Bareh. Documentação: docs/design-system.md.
+ *
+ * Identidade: tecnologia e inovação (índigo), negócio e mercado (azul-marinho, verde-petróleo
+ * de crescimento) e educação (âmbar, o destaque caloroso das avaliações).
+ * Camada 1: tokens --mb-* (a fonte da verdade).
+ * Camada 2: mapeamento para as variáveis do Bootstrap 5.3, para os componentes herdarem os tokens.
+ * Contraste conferido (WCAG AA): texto >= 4,5:1; elementos gráficos >= 3:1. Valores em docs/design-system.md.
+ */
+
+/* ---------- Camada 1: tokens ---------- */
+:root,
+[data-bs-theme='light'] {
+  /* Marca */
+  --mb-brand-navy: #0f172a;         /* negócio: base da navegação */
+  --mb-brand-indigo: #4338ca;       /* tecnologia e inovação: ação principal */
+  --mb-brand-indigo-strong: #3730a3;
+  --mb-brand-indigo-soft: #e0e7ff;
+  --mb-brand-teal: #0f766e;         /* mercado e crescimento: sucesso, cadastrar */
+  --mb-brand-teal-strong: #115e59;
+  --mb-brand-amber: #d97706;        /* educação: avaliações e destaques */
+  --mb-brand-amber-soft: #fef3c7;
+  --mb-brand-amber-text: #92400e;
+
+  /* Semânticas */
+  --mb-danger: #b91c1c;
+  --mb-danger-strong: #991b1b;
+  --mb-on-primary: #ffffff;
+
+  /* Superfícies e texto */
+  --mb-surface: #f8fafc;
+  --mb-surface-raised: #ffffff;
+  --mb-surface-sunken: #f1f5f9;
+  --mb-border: #e2e8f0;
+  --mb-text: #0f172a;
+  --mb-text-muted: #475569;
+
+  /* Tipografia: fontes do sistema (sem download, CSP font-src 'self') */
+  --mb-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mb-font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --mb-font-weight-heading: 700;
+  --mb-letter-spacing-heading: -0.015em;
+
+  /* Forma, elevação e movimento */
+  --mb-radius-sm: 0.375rem;
+  --mb-radius: 0.625rem;
+  --mb-radius-lg: 1rem;
+  --mb-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --mb-shadow: 0 4px 12px rgb(15 23 42 / 0.08), 0 2px 4px rgb(15 23 42 / 0.06);
+  --mb-duration: 150ms;
+  --mb-easing: cubic-bezier(0.2, 0, 0, 1);
+  --mb-gradient-hero: linear-gradient(135deg, #0f172a 0%, #312e81 55%, #0f766e 100%);
+}
+
+[data-bs-theme='dark'] {
+  --mb-brand-indigo: #a5b4fc;
+  --mb-brand-indigo-strong: #c7d2fe;
+  --mb-brand-indigo-soft: #1e1b4b;
+  --mb-brand-teal: #5eead4;
+  --mb-brand-teal-strong: #99f6e4;
+  --mb-brand-amber: #fbbf24;
+  --mb-brand-amber-soft: #422006;
+  --mb-brand-amber-text: #fde68a;
+  --mb-danger: #fca5a5;
+  --mb-danger-strong: #fecaca;
+  --mb-on-primary: #0b1120;
+
+  --mb-surface: #0b1120;
+  --mb-surface-raised: #111827;
+  --mb-surface-sunken: #1e293b;
+  --mb-border: #1f2937;
+  --mb-text: #e2e8f0;
+  --mb-text-muted: #94a3b8;
+
+  --mb-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --mb-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+}
+
+/* ---------- Camada 2: Bootstrap herda os tokens ---------- */
+:root,
+[data-bs-theme='light'],
+[data-bs-theme='dark'] {
+  --bs-body-font-family: var(--mb-font-sans);
+  --bs-font-monospace: var(--mb-font-mono);
+  --bs-body-bg: var(--mb-surface);
+  --bs-body-color: var(--mb-text);
+  --bs-emphasis-color: var(--mb-text);
+  --bs-secondary-color: var(--mb-text-muted);
+  --bs-tertiary-bg: var(--mb-surface-sunken);
+  --bs-border-color: var(--mb-border);
+  --bs-border-radius: var(--mb-radius);
+  --bs-border-radius-sm: var(--mb-radius-sm);
+  --bs-border-radius-lg: var(--mb-radius-lg);
+  --bs-box-shadow: var(--mb-shadow);
+  --bs-box-shadow-sm: var(--mb-shadow-sm);
+  --bs-link-color: var(--mb-brand-indigo);
+  --bs-link-hover-color: var(--mb-brand-indigo-strong);
+  --bs-code-color: var(--mb-brand-amber-text);
+  --bs-focus-ring-color: color-mix(in srgb, var(--mb-brand-indigo) 45%, transparent);
+}
+
+/* Bootstrap compila "rgb(var(--bs-link-color-rgb))" nos links: força a cor do token. */
+a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link) {
+  color: var(--mb-brand-indigo);
+}
+
+a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):hover {
+  color: var(--mb-brand-indigo-strong);
+}
+
+h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
+  font-weight: var(--mb-font-weight-heading);
+  letter-spacing: var(--mb-letter-spacing-heading);
+}
+
+/* Botões */
+.btn {
+  --bs-btn-font-weight: 600;
+  transition: background-color var(--mb-duration) var(--mb-easing), border-color var(--mb-duration) var(--mb-easing),
+    color var(--mb-duration) var(--mb-easing), box-shadow var(--mb-duration) var(--mb-easing);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--mb-brand-indigo);
+  --bs-btn-border-color: var(--mb-brand-indigo);
+  --bs-btn-color: var(--mb-on-primary);
+  --bs-btn-hover-bg: var(--mb-brand-indigo-strong);
+  --bs-btn-hover-border-color: var(--mb-brand-indigo-strong);
+  --bs-btn-hover-color: var(--mb-on-primary);
+  --bs-btn-active-bg: var(--mb-brand-indigo-strong);
+  --bs-btn-active-border-color: var(--mb-brand-indigo-strong);
+  --bs-btn-active-color: var(--mb-on-primary);
+  --bs-btn-disabled-bg: var(--mb-brand-indigo);
+  --bs-btn-disabled-border-color: var(--mb-brand-indigo);
+  --bs-btn-disabled-color: var(--mb-on-primary);
+}
+
+.btn-success {
+  --bs-btn-bg: var(--mb-brand-teal);
+  --bs-btn-border-color: var(--mb-brand-teal);
+  --bs-btn-color: var(--mb-on-primary);
+  --bs-btn-hover-bg: var(--mb-brand-teal-strong);
+  --bs-btn-hover-border-color: var(--mb-brand-teal-strong);
+  --bs-btn-hover-color: var(--mb-on-primary);
+  --bs-btn-active-bg: var(--mb-brand-teal-strong);
+  --bs-btn-active-color: var(--mb-on-primary);
+  --bs-btn-disabled-bg: var(--mb-brand-teal);
+  --bs-btn-disabled-border-color: var(--mb-brand-teal);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--mb-brand-indigo);
+  --bs-btn-border-color: var(--mb-brand-indigo);
+  --bs-btn-hover-bg: var(--mb-brand-indigo);
+  --bs-btn-hover-border-color: var(--mb-brand-indigo);
+  --bs-btn-hover-color: var(--mb-on-primary);
+  --bs-btn-active-bg: var(--mb-brand-indigo-strong);
+  --bs-btn-active-color: var(--mb-on-primary);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--mb-danger);
+  --bs-btn-border-color: var(--mb-danger);
+  --bs-btn-hover-bg: var(--mb-danger);
+  --bs-btn-hover-border-color: var(--mb-danger);
+  --bs-btn-hover-color: var(--mb-on-primary);
+  --bs-btn-active-bg: var(--mb-danger-strong);
+  --bs-btn-active-color: var(--mb-on-primary);
+}
+
+/* Formulários: foco na cor da marca */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--mb-brand-indigo);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-control,
+.form-select,
+.input-group-text {
+  background-color: var(--mb-surface-raised);
+}
+
+/* Cartões e tabelas como superfícies elevadas */
+.card {
+  --bs-card-bg: var(--mb-surface-raised);
+  --bs-card-border-color: var(--mb-border);
+  box-shadow: var(--mb-shadow-sm);
+}
+
+.table {
+  --bs-table-bg: var(--mb-surface-raised);
+  --bs-table-hover-bg: var(--mb-brand-indigo-soft);
+  --bs-table-hover-color: var(--mb-text);
+}
+
+.mb-surface {
+  background: var(--mb-surface-raised);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius-lg);
+  box-shadow: var(--mb-shadow-sm);
+}
+
+/* Paginação */
+.pagination {
+  --bs-pagination-color: var(--mb-brand-indigo);
+  --bs-pagination-bg: var(--mb-surface-raised);
+  --bs-pagination-hover-color: var(--mb-brand-indigo-strong);
+  --bs-pagination-hover-bg: var(--mb-brand-indigo-soft);
+  --bs-pagination-focus-color: var(--mb-brand-indigo-strong);
+  --bs-pagination-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+  --bs-pagination-active-bg: var(--mb-brand-indigo);
+  --bs-pagination-active-border-color: var(--mb-brand-indigo);
+  --bs-pagination-active-color: var(--mb-on-primary);
+}
+
+/* Navegação: base azul-marinho (negócio) */
+.mb-navbar {
+  background: var(--mb-brand-navy);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  --bs-navbar-color: #cbd5e1;
+  --bs-navbar-hover-color: #ffffff;
+  --bs-navbar-active-color: #ffffff;
+}
+
+.mb-navbar .nav-link.active {
+  box-shadow: inset 0 -2px 0 #a5b4fc;
+}
+
+.mb-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--mb-radius-sm);
+  background: linear-gradient(135deg, #6366f1, #14b8a6);
+  color: #ffffff;
+}
+
+/* Cabeçalho de página com o gradiente da marca */
+.mb-hero {
+  background: var(--mb-gradient-hero);
+  color: #ffffff;
+  border-radius: var(--mb-radius-lg);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: var(--mb-shadow);
+}
+
+.mb-hero .mb-hero-lead {
+  color: #e2e8f0;
+  max-width: 42rem;
+}
+
+.mb-hero .mb-eyebrow {
+  color: #fde68a;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Selo de destaque (educação) */
+.mb-badge-amber {
+  background: var(--mb-brand-amber-soft);
+  color: var(--mb-brand-amber-text);
+  font-weight: 600;
+}

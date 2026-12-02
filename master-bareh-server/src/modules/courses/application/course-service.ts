@@ -1,5 +1,5 @@
 import type { Actor } from '../../../shared/actor.js';
-import { courseNotFound, type Course, type CourseInput } from '../domain/course.js';
+import { courseNotFound, searchTerms, type Course, type CourseInput, type CoursePage, type CourseQuery } from '../domain/course.js';
 import type { CourseRepository, ImageFinder } from './ports.js';
 
 export class CourseService {
@@ -8,8 +8,8 @@ export class CourseService {
     private readonly imageFinder: ImageFinder
   ) {}
 
-  list(): Promise<Course[]> {
-    return this.repository.list();
+  search({ text, page, pageSize }: CourseQuery): Promise<CoursePage> {
+    return this.repository.search({ terms: searchTerms(text), page, pageSize });
   }
 
   async get(id: number): Promise<Course> {

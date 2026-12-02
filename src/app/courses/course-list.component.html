@@ -1,48 +1,134 @@
-<div class="d-flex justify-content-between align-items-center">
-    <h2>Course List</h2>
-    <a *ngIf="auth.canEditCourses()" [routerLink]="['/course/new']" class="btn btn-success">Cadastrar</a>
-</div>
-<div *ngIf="errorMessage" class="alert alert-danger mt-3" role="alert">{{ errorMessage }}</div>
-<div class="row mb-3">
-        <label class="col-sm-2 col-form-label">Filter By: </label>
-        <div class="col-sm-10">
-                <input [(ngModel)]="filter" class="form-control">
+<header class="mb-hero mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <p class="mb-eyebrow mb-1">Tecnologia · Negócios · Inovação</p>
+            <h1 class="h2 mb-2">Catálogo de cursos</h1>
+            <p class="mb-hero-lead mb-0">Encontre o próximo passo da sua carreira: busque por nome, código ou assunto.</p>
         </div>
+        <a *ngIf="auth.canEditCourses()" routerLink="/course/new" class="btn btn-light fw-semibold">
+            <span class="fa-solid fa-plus me-1" aria-hidden="true"></span>Cadastrar curso
+        </a>
+    </div>
+</header>
+
+<form role="search" class="mb-3" (submit)="$event.preventDefault()">
+    <label for="busca" class="form-label">Buscar cursos</label>
+    <div class="input-group">
+        <span class="input-group-text" aria-hidden="true"><span class="fa-solid fa-magnifying-glass"></span></span>
+        <input id="busca" name="busca" type="search" class="form-control" autocomplete="off"
+            placeholder="Nome, código ou assunto" aria-describedby="busca-ajuda"
+            [(ngModel)]="searchText" (ngModelChange)="onSearch($event)">
+        <button *ngIf="searchText" type="button" class="btn btn-outline-secondary" (click)="clearSearch()">Limpar</button>
+    </div>
+    <div id="busca-ajuda" class="form-text">Ignora acentos e aceita o começo das palavras, como "rout" ou "modulo".</div>
+</form>
+
+<div aria-live="polite">
+    <p class="text-body-secondary small mb-2" role="status">{{ statusMessage }}</p>
+    <div *ngIf="message" class="alert alert-success">{{ message }}</div>
+</div>
+<div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+<div *ngIf="loadError" class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+    <span class="me-auto">{{ loadError }}</span>
+    <button type="button" class="btn btn-sm btn-outline-dark" (click)="retry()">Tentar de novo</button>
 </div>
 
-<div class="table-responsive">
-<table class='table table-striped align-middle'>
-    <thead>
-        <tr>
-            <th>Image</th>
-            <th>Name</th>
-            <th>Price</th>
-            <th>Code</th>
-            <th>ReleaseDate</th>
-            <th>Rating</th>
-            <th *ngIf="auth.canEditCourses()">Options</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let course of filteredCourses">
-            <td><img [src]="course.imageUrl" [alt]="course.name" width="40" height="40"></td>
-            <td>{{ course.name }}</td>
-            <td>{{ course.price }}</td>
-            <td>{{ course.code | lowercase | replace: '-':' ' }}</td>
-            <td>{{ course.releaseDate | date: 'dd/MM/yyyy' }}</td>
-            <td>
-                <app-star [rating]="course.rating"></app-star>
-            </td>
-            <td *ngIf="auth.canEditCourses()" class="text-nowrap">
-                <a [routerLink]="['/course/info', course.id]" class="btn btn-primary me-2" [attr.aria-label]="'Editar ' + course.name">Editar</a>
-                <button *ngIf="auth.canDeleteCourses()" type="button" (click)="confirmDelete(course)" class="btn btn-danger" [attr.aria-label]="'Excluir ' + course.name">Delete</button>
-            </td>
-        </tr>
-    </tbody>
+<!-- A lista inteira fica em aria-busy durante a consulta, sem piscar a tela. -->
+<div class="position-relative" [attr.aria-busy]="loading" [class.opacity-50]="loading && result.items.length">
 
+    <!-- Telas médias e grandes: tabela. -->
+    <div class="table-responsive d-none d-md-block">
+        <table class="table table-hover align-middle">
+            <caption class="visually-hidden">Lista de cursos</caption>
+            <thead>
+                <tr>
+                    <th scope="col"><span class="visually-hidden">Imagem</span></th>
+                    <th scope="col">Curso</th>
+                    <th scope="col">Código</th>
+                    <th scope="col" class="text-end">Preço</th>
+                    <th scope="col">Lançamento</th>
+                    <th scope="col">Avaliação</th>
+                    <th scope="col" *ngIf="auth.canEditCourses()"><span class="visually-hidden">Ações</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let course of result.items; trackBy: trackById">
+                    <td class="cover-cell"><img [src]="course.imageUrl" alt="" width="48" height="48" loading="lazy" class="cover rounded"></td>
+                    <td>
+                        <span class="fw-semibold d-block">{{ course.name }}</span>
+                        <span *ngIf="course.duration" class="small text-body-secondary">{{ course.duration }} min</span>
+                    </td>
+                    <td><code *ngIf="course.code; else noValue">{{ course.code }}</code></td>
+                    <td class="text-end text-nowrap">{{ course.price | currency }}</td>
+                    <td class="text-nowrap">
+                        <ng-container *ngIf="course.releaseDate; else noValue">{{ course.releaseDate | date: 'dd/MM/yyyy' }}</ng-container>
+                    </td>
+                    <td><app-star [rating]="course.rating"></app-star></td>
+                    <td *ngIf="auth.canEditCourses()" class="text-end text-nowrap">
+                        <ng-container *ngTemplateOutlet="actions; context: { $implicit: course }"></ng-container>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 
-</table>
+    <!-- Telas pequenas: cartões, sem rolagem horizontal. -->
+    <ul class="list-unstyled d-md-none mb-0" aria-label="Lista de cursos">
+        <li *ngFor="let course of result.items; trackBy: trackById" class="card mb-3">
+            <div class="card-body d-flex gap-3">
+                <img [src]="course.imageUrl" alt="" width="56" height="56" loading="lazy" class="cover rounded flex-shrink-0">
+                <div class="flex-grow-1 min-w-0">
+                    <h2 class="h6 mb-1">{{ course.name }}</h2>
+                    <p class="mb-1">
+                        <span class="fw-semibold">{{ course.price | currency }}</span>
+                        <code *ngIf="course.code" class="ms-2">{{ course.code }}</code>
+                    </p>
+                    <app-star [rating]="course.rating"></app-star>
+                    <p *ngIf="course.releaseDate" class="small text-body-secondary mb-0 mt-1">
+                        Lançado em {{ course.releaseDate | date: 'dd/MM/yyyy' }}
+                    </p>
+                    <div *ngIf="auth.canEditCourses()" class="d-flex flex-wrap gap-2 mt-2">
+                        <ng-container *ngTemplateOutlet="actions; context: { $implicit: course }"></ng-container>
+                    </div>
+                </div>
+            </div>
+        </li>
+    </ul>
+
+    <div *ngIf="!loading && !loadError && result.total === 0" class="text-center text-body-secondary py-5">
+        <span class="fa-regular fa-folder-open fs-1 d-block mb-2" aria-hidden="true"></span>
+        <ng-container *ngIf="activeText; else emptyCatalog">
+            Nenhum curso corresponde à busca.
+            <button type="button" class="btn btn-link p-0 align-baseline" (click)="clearSearch()">Ver todos os cursos</button>
+        </ng-container>
+        <ng-template #emptyCatalog>Nenhum curso cadastrado ainda.</ng-template>
+    </div>
 </div>
 
+<nav *ngIf="totalPages > 1" aria-label="Páginas da lista de cursos" class="mt-3">
+    <ul class="pagination flex-wrap justify-content-center">
+        <li class="page-item" [class.disabled]="result.page === 1">
+            <button type="button" class="page-link" (click)="goToPage(result.page - 1)" [disabled]="result.page === 1">Anterior</button>
+        </li>
+        <li *ngFor="let page of pages" class="page-item" [class.active]="page === result.page">
+            <button type="button" class="page-link" (click)="goToPage(page)"
+                [attr.aria-current]="page === result.page ? 'page' : null"
+                [attr.aria-label]="'Página ' + page">{{ page }}</button>
+        </li>
+        <li class="page-item" [class.disabled]="result.page === totalPages">
+            <button type="button" class="page-link" (click)="goToPage(result.page + 1)" [disabled]="result.page === totalPages">Próxima</button>
+        </li>
+    </ul>
+</nav>
 
+<ng-template #actions let-course>
+    <a [routerLink]="['/course/info', course.id]" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Editar ' + course.name">
+        <span class="fa-solid fa-pen me-1" aria-hidden="true"></span>Editar
+    </a>
+    <button *ngIf="auth.canDeleteCourses()" type="button" class="btn btn-sm btn-outline-danger ms-md-2"
+        (click)="confirmDelete(course)" [attr.aria-label]="'Excluir ' + course.name">
+        <span class="fa-solid fa-trash me-1" aria-hidden="true"></span>Excluir
+    </button>
+</ng-template>
 
+<ng-template #noValue><span class="text-body-secondary small">não informado</span></ng-template>

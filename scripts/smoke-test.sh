@@ -76,8 +76,12 @@ expect_status "GET /auth/me com sessão" 200 "$(request GET /auth/me "")"
 echo; echo "${BOLD}1. Leitura${RESET}"
 status=$(request GET "" "")
 expect_status "GET /courses lista os cursos" 200 "$status"
-count=$(field length)
+count=$(field total)
 [ "$count" -ge 1 ] 2>/dev/null && ok "lista contém $count curso(s)" || fail "lista de cursos" "nenhum curso retornado"
+
+status=$(request GET "?q=angul&pageSize=2" "")
+expect_status "GET /courses?q= busca textual" 200 "$status"
+[ "$(field pageSize)" = "2" ] && ok "busca paginada devolve pageSize 2 e total $(field total)" || fail "paginação" "pageSize: '$(field pageSize)'"
 
 expect_status "GET /courses/1 existente" 200 "$(request GET /1 "")"
 expect_status "GET /courses/999999 inexistente" 404 "$(request GET /999999 "")"

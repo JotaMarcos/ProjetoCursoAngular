@@ -52,3 +52,7 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
+
+# Claude Code: configurações pessoais e estado da CLI do grafo (as skills em .claude/skills são versionadas)
+.claude/settings.local.json
+.grafo/

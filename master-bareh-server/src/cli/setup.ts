@@ -11,7 +11,8 @@ import { assertMigrationSucceeded, createMigrator } from '../shared/db/migrator.
 import { createLogger } from '../shared/logger.js';
 
 const logger = createLogger(process.env['LOG_LEVEL'] ?? 'info');
-const db = createDatabase(loadDatabaseEnv(), 1);
+// Migrations podem reescrever tabelas: limite maior que o da API.
+const db = createDatabase(loadDatabaseEnv(), 1, 60_000);
 const rollback = process.argv[2] === 'down';
 
 try {

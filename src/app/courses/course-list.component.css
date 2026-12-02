@@ -1,0 +1,12 @@
+.cover {
+    object-fit: contain;
+    background: var(--bs-tertiary-bg);
+}
+
+.cover-cell {
+    width: 64px;
+}
+
+.min-w-0 {
+    min-width: 0;
+}

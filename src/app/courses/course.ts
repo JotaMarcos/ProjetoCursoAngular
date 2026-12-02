@@ -13,3 +13,11 @@ export class Course {
   releaseDate!: string | null;
   description!: string;
 }
+
+/** Resposta paginada de GET /api/courses. */
+export interface CoursePage {
+  items: Course[];
+  total: number;
+  page: number;
+  pageSize: number;
+}

@@ -6,7 +6,7 @@ import { Error404Component } from './core/component/error-404/error-404.componen
 // Deve ser importado por último no AppModule: o wildcard '**' precisa ficar depois das rotas dos módulos de feature.
 const routes: Routes = [
   { path: '', redirectTo: 'courses', pathMatch: 'full' },
-  { path: '**', component: Error404Component }
+  { path: '**', component: Error404Component, title: 'Página não encontrada · Master Bareh' }
 ];
 
 @NgModule({

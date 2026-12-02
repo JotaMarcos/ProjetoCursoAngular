@@ -17,3 +17,5 @@
 | [0013](0013-busca-de-imagem-em-segundo-plano.md) | Busca de imagem em segundo plano | proposta | |
 | [0014](0014-angular-22-no-frontend.md) | Angular 22 para o frontend | aceita | substitui 0007 |
 | [0015](0015-auditoria-na-aplicacao-na-mesma-transacao.md) | Auditoria gravada pela aplicação, na mesma transação | aceita | substitui 0009 |
+| [0016](0016-busca-textual-no-postgresql.md) | Busca textual no PostgreSQL, com listagem paginada | proposta | |
+| [0017](0017-limite-de-3-segundos-por-resposta.md) | Limite de 3 segundos por resposta da API | proposta | substitui 0011 |
