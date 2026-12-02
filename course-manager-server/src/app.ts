@@ -10,8 +10,9 @@ import type { ApiEnv } from './config/env.js';
 import { AuthService } from './modules/auth/application/auth-service.js';
 import type { PasswordHasher } from './modules/auth/application/ports.js';
 import { UserService } from './modules/auth/application/user-service.js';
+import { permissions } from './modules/auth/domain/user.js';
 import { authRoutes } from './modules/auth/http/auth-routes.js';
-import { sameOriginOnly, sessionCookie, sessionMiddleware } from './modules/auth/http/session.js';
+import { actorOf, requireUser, sameOriginOnly, sessionCookie, sessionMiddleware } from './modules/auth/http/session.js';
 import { userRoutes } from './modules/auth/http/user-routes.js';
 import { PgSessionStore } from './modules/auth/infrastructure/pg-session-store.js';
 import { PgUserRepository } from './modules/auth/infrastructure/pg-user-repository.js';
@@ -84,7 +85,12 @@ export function createApp({ env, db, logger, imageFinder, passwordHasher = new S
 
   app.use('/api/auth', authRoutes(auth, cookie));
   app.use('/api/users', userRoutes(new UserService(users, sessions, passwordHasher)));
-  app.use('/api/courses', courseRoutes(new CourseService(new PgCourseRepository(db), imageFinder)));
+  app.use('/api/courses', courseRoutes({
+    service: new CourseService(new PgCourseRepository(db), imageFinder),
+    canEdit: requireUser(permissions.editCourses),
+    canDelete: requireUser(permissions.deleteCourses),
+    actorOf
+  }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
