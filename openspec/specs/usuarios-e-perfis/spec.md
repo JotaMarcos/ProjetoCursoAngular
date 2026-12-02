@@ -22,7 +22,11 @@ O admin lista, cria (perfil `admin` ou `editor`) e altera perfil, ativação e s
 - Então recebe `409`
 
 ### Requisito: desativar não exclui
-Usuários são desativados, nunca excluídos, para preservar a autoria na auditoria. Um usuário desativado não entra no sistema.
+Usuários são desativados, nunca excluídos, para preservar a autoria na auditoria. Um usuário desativado não entra no sistema. O banco recusa `DELETE` em `users`, inclusive para operadores.
+
+#### Cenário: exclusão direta no banco
+- Quando alguém executa `DELETE FROM users`
+- Então o banco recusa a operação
 
 #### Cenário: usuário desativado tenta entrar
 - Dado um usuário com `active = false`

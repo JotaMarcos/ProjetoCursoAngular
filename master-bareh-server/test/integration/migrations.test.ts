@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { NO_MIGRATIONS } from 'kysely/migration';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 import { assertMigrationSucceeded, createMigrator } from '../../src/shared/db/migrator.js';
@@ -23,10 +24,13 @@ test('aplica todas as migrations e carrega os 5 cursos iniciais', async () => {
 
 test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', async () => {
   const migrator = createMigrator(testDb.db);
-  for (let i = 0; i < 5; i++) {
-    assertMigrationSucceeded(await migrator.migrateDown());
-  }
+  // NO_MIGRATIONS desfaz todas, inclusive a 0001, sem depender da quantidade.
+  assertMigrationSucceeded(await migrator.migrateTo(NO_MIGRATIONS));
   expect(await tables()).toEqual([]);
+  const functions = await sql<{ proname: string }>`
+    SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+  `.execute(testDb.db);
+  expect(functions.rows).toEqual([]);
 
   assertMigrationSucceeded(await migrator.migrateToLatest());
   expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'users']);
@@ -36,6 +40,17 @@ test('audit_log aceita somente INSERT', async () => {
   await sql`INSERT INTO audit_log (action, entity, entity_id) VALUES ('create', 'course', 1)`.execute(testDb.db);
   await expect(sql`UPDATE audit_log SET entity = 'x'`.execute(testDb.db)).rejects.toThrow(/somente INSERT/);
   await expect(sql`DELETE FROM audit_log`.execute(testDb.db)).rejects.toThrow(/somente INSERT/);
+});
+
+test('users não aceita DELETE; a desativação continua permitida', async () => {
+  const { id } = await testDb.db.insertInto('users')
+    .values({ email: 'excluir@cursos.test', password_hash: 'x', role: 'editor' })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await expect(testDb.db.deleteFrom('users').where('id', '=', id).execute()).rejects.toThrow(/não aceita DELETE/);
+  await testDb.db.updateTable('users').set({ active: false }).where('id', '=', id).execute();
+  const row = await testDb.db.selectFrom('users').select('active').where('id', '=', id).executeTakeFirstOrThrow();
+  expect(row.active).toBe(false);
 });
 
 test('constraints do banco barram dado inválido mesmo sem passar pela API', async () => {

@@ -155,6 +155,10 @@ describe('gestão de usuários (admin)', () => {
     const created = await call('POST', '/users', { cookie: adminCookie, body: { email: 'Novo@Cursos.test', password: 'senha-nova-12345', role: 'editor' } });
     expect(created.status).toBe(201);
     expect(await created.json()).toEqual({ id: 3, email: 'novo@cursos.test', role: 'editor', active: true });
+    const entry = await testDb.db.selectFrom('audit_log').selectAll()
+      .where('entity', '=', 'user').where('action', '=', 'create').where('entity_id', '=', 3)
+      .executeTakeFirstOrThrow();
+    expect([entry.actor_id, entry.changes]).toEqual([1, { email: 'novo@cursos.test', role: 'editor' }]);
 
     const list = await (await call('GET', '/users', { cookie: adminCookie })).json();
     expect(list).toHaveLength(3);
