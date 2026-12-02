@@ -1,6 +1,7 @@
 # 0007 · Angular 21 LTS para o frontend
 
-Status: aceita
+Status: substituída
+Substituída por: 0014
 Data: 2026-12-02
 
 ## Contexto

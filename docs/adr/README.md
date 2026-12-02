@@ -8,12 +8,12 @@
 | [0004](0004-hash-de-senha-com-scrypt.md) | Hash de senha com scrypt nativo do Node | aceita | |
 | [0005](0005-perfis-admin-e-editor.md) | Perfis admin e editor, com leitura pública | aceita | |
 | [0006](0006-protecao-contra-csrf.md) | Proteção contra CSRF sem token sincronizado | aceita | |
-| [0007](0007-angular-21-lts-no-frontend.md) | Angular 21 LTS para o frontend | aceita | |
+| [0007](0007-angular-21-lts-no-frontend.md) | Angular 21 LTS para o frontend | substituída | substituída por 0014 |
 | [0008](0008-implantacao-vps-com-docker-compose-e-nginx.md) | Implantação em VPS com Docker Compose e Nginx | aceita | |
-| [0009](0009-auditoria-por-trigger-na-mesma-transacao.md) | Auditoria por trigger no banco, na mesma transação | aceita | |
+| [0009](0009-auditoria-por-trigger-na-mesma-transacao.md) | Auditoria por trigger no banco, na mesma transação | substituída | substituída por 0015 |
 | [0010](0010-front-e-api-na-mesma-origem.md) | Front e API na mesma origem | aceita | |
 | [0011](0011-busca-de-imagem-sincrona-com-fallback.md) | Busca de imagem síncrona na criação, com fallback | aceita | |
 | [0012](0012-modulos-sem-dependencia-direta.md) | Módulos sem dependência direta entre si | aceita | |
 | [0013](0013-busca-de-imagem-em-segundo-plano.md) | Busca de imagem em segundo plano | proposta | |
-| [0014](0014-angular-22-no-frontend.md) | Angular 22 para o frontend | proposta | substitui 0007 |
-| [0015](0015-auditoria-na-aplicacao-na-mesma-transacao.md) | Auditoria gravada pela aplicação, na mesma transação | proposta | substitui 0009 |
+| [0014](0014-angular-22-no-frontend.md) | Angular 22 para o frontend | aceita | substitui 0007 |
+| [0015](0015-auditoria-na-aplicacao-na-mesma-transacao.md) | Auditoria gravada pela aplicação, na mesma transação | aceita | substitui 0009 |

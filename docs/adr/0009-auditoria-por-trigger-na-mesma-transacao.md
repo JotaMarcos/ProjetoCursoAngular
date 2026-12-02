@@ -1,6 +1,7 @@
 # 0009 · Auditoria por trigger no banco, na mesma transação
 
-Status: aceita
+Status: substituída
+Substituída por: 0015
 Data: 2026-12-02
 
 ## Contexto

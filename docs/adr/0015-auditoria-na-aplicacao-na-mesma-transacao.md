@@ -1,6 +1,6 @@
 # 0015 · Auditoria gravada pela aplicação, na mesma transação
 
-Status: proposta
+Status: aceita
 Substitui: 0009
 Data: 2026-12-02
 
