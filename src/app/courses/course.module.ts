@@ -21,13 +21,13 @@ import { CourseListComponent } from './course-list.component';
     AppPipeModule,
     RouterModule.forChild([
         {
-          path: 'courses', component: CourseListComponent
+          path: 'courses', component: CourseListComponent, title: 'Cursos · Master Bareh'
         },
         {
-          path: 'course/new', component: CourseInfoComponent, canActivate: [canEditCourses]
+          path: 'course/new', component: CourseInfoComponent, canActivate: [canEditCourses], title: 'Cadastrar curso · Master Bareh'
         },
         {
-          path: 'course/info/:id', component: CourseInfoComponent, canActivate: [canEditCourses]
+          path: 'course/info/:id', component: CourseInfoComponent, canActivate: [canEditCourses], title: 'Editar curso · Master Bareh'
         }
     ])
   ]

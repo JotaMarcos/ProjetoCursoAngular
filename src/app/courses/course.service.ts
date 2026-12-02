@@ -1,10 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Course } from './course';
+import { Course, CoursePage } from './course';
 
 @Injectable({
   providedIn: 'root'
@@ -16,8 +16,13 @@ export class CourseService {
 
   constructor(private httpClient: HttpClient){}
 
-  retrieveAll(): Observable<Course[]> {
-    return this.httpClient.get<Course[]>(this.coursesUrl);
+  /** Busca textual no servidor (nome, código e descrição), paginada. */
+  search(text: string, page: number, pageSize: number): Observable<CoursePage> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (text.trim()) {
+      params = params.set('q', text.trim());
+    }
+    return this.httpClient.get<CoursePage>(this.coursesUrl, { params });
   }
 
   retrieveById(id: number): Observable<Course> {

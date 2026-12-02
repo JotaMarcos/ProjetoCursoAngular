@@ -8,6 +8,11 @@
     white-space: nowrap;
 }
 
+/* Âmbar da educação; contraste de elemento gráfico >= 3:1 nos dois temas. */
+.stars {
+    color: var(--mb-brand-amber);
+}
+
 .stars .fa-star {
     display: inline-block;
     width: 14.8px;

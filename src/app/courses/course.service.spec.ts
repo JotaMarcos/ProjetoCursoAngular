@@ -21,11 +21,19 @@ describe('CourseService', () => {
 
   afterEach(() => http.verify());
 
-  it('retrieveAll faz GET na lista', () => {
-    service.retrieveAll().subscribe(courses => expect(courses.length).toBe(1));
-    const req = http.expectOne(url);
+  it('search envia texto e página como query string', () => {
+    service.search(' angular ', 2, 12).subscribe(page => expect(page.total).toBe(13));
+    const req = http.expectOne(request => request.url === url);
     expect(req.request.method).toBe('GET');
-    req.flush([{ id: 1 }]);
+    expect(req.request.urlWithParams).toBe(`${url}?page=2&pageSize=12&q=angular`);
+    req.flush({ items: [{ id: 1 }], total: 13, page: 2, pageSize: 12 });
+  });
+
+  it('search sem texto não envia "q"', () => {
+    service.search('  ', 1, 12).subscribe();
+    const req = http.expectOne(request => request.url === url);
+    expect(req.request.params.has('q')).toBe(false);
+    req.flush({ items: [], total: 0, page: 1, pageSize: 12 });
   });
 
   it('save usa PUT quando o curso tem id', () => {

@@ -1,5 +1,7 @@
+<a href="#conteudo" class="visually-hidden-focusable skip-link" (click)="skipToContent($event)">Pular para o conteúdo</a>
+
 <app-nav-bar></app-nav-bar>
 
-<div class='container mt-4'>
+<main id="conteudo" class="container py-4" tabindex="-1">
     <router-outlet></router-outlet>
-</div>
+</main>

@@ -1,5 +1,5 @@
-<div class="crop" [style.width.px]="starWidth" [title]="rating">
-    <div class="stars">
+<div class="crop" [style.width.px]="starWidth" role="img" [attr.aria-label]="'Avaliação ' + (rating | number: '1.0-1') + ' de 5'">
+    <div class="stars" aria-hidden="true">
         <span class="fa-solid fa-star"></span>
         <span class="fa-solid fa-star"></span>
         <span class="fa-solid fa-star"></span>

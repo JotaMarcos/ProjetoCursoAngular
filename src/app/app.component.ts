@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { AuthService } from './auth/auth.service';
 
@@ -10,13 +10,26 @@ import { AuthService } from './auth/auth.service';
   standalone: false
 })
 export class AppComponent {
-  title = 'master-bareh';
-
   constructor() {
     // Descobre se já existe sessão (cookie) sem atrasar a abertura da lista pública.
     inject(AuthService).ensureLoaded();
+    followSystemTheme();
   }
 
+  /** O href "#conteudo" mudaria a rota (base href "/"): move o foco sem navegar. */
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    document.getElementById('conteudo')?.focus();
+  }
+}
 
-  name: string = 'João Marcos';
+/** Tema claro ou escuro do Bootstrap conforme a preferência do sistema, inclusive se ela mudar. */
+function followSystemTheme(): void {
+  if (typeof window.matchMedia !== 'function') {
+    return;
+  }
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  const apply = () => document.documentElement.setAttribute('data-bs-theme', dark.matches ? 'dark' : 'light');
+  apply();
+  dark.addEventListener('change', apply);
 }

@@ -1,6 +1,9 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-        <a [routerLink]="['/courses']" class="navbar-brand">Master Bareh</a>
+<nav class="navbar navbar-expand-lg mb-navbar" data-bs-theme="dark" aria-label="Navegação principal">
+    <div class="container">
+        <a [routerLink]="['/courses']" class="navbar-brand d-flex align-items-center gap-2 fw-bold">
+            <span class="mb-brand-mark" aria-hidden="true"><span class="fa-solid fa-graduation-cap"></span></span>
+            Master Bareh
+        </a>
 
         <button class="navbar-toggler" type="button" (click)="collapsed = !collapsed"
             aria-controls="navbarSupportedContent" [attr.aria-expanded]="!collapsed" aria-label="Abrir ou fechar o menu">
