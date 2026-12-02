@@ -1,6 +1,6 @@
 # 0014 · Angular 22 para o frontend
 
-Status: proposta
+Status: aceita
 Substitui: 0007
 Data: 2026-12-02
 
