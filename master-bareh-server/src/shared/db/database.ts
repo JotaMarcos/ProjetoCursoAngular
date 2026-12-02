@@ -10,7 +10,8 @@ pg.types.setTypeParser(pg.types.builtins.INT8, value => Number(value));
 pg.types.setTypeParser(pg.types.builtins.NUMERIC, value => Number(value));
 pg.types.setTypeParser(pg.types.builtins.DATE, value => value);
 
-export function createDatabase(env: DatabaseEnv, poolSize = 10): Kysely<Database> {
+/** statementTimeoutMs: 2,5 s para a API; o setup (migrations) passa um valor maior. */
+export function createDatabase(env: DatabaseEnv, poolSize = 10, statementTimeoutMs = 2_500): Kysely<Database> {
   const pool = new pg.Pool({
     host: env.PGHOST,
     port: env.PGPORT,
@@ -20,8 +21,8 @@ export function createDatabase(env: DatabaseEnv, poolSize = 10): Kysely<Database
     max: poolSize,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
-    // Consulta presa não segura a conexão indefinidamente.
-    statement_timeout: 10_000
+    // Consulta presa não segura a conexão nem estoura o limite de 3 s por resposta (ADR 0017).
+    statement_timeout: statementTimeoutMs
   });
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
 }
