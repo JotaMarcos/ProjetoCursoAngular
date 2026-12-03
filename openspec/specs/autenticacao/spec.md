@@ -34,6 +34,28 @@ Com `DEMO_ACCOUNTS=on`, `GET /api/auth/options` responde `demo: true` e `POST /a
 - Quando o visitante faz `POST /api/auth/demo`
 - Então recebe `200` com o usuário `aluno-master-bareh`, perfil `student` e `demo: true`
 
+### Requisito: login com Google, Microsoft e GitHub
+Com ID e segredo configurados, `GET /api/auth/options` lista o provedor em `providers` e a tela mostra "Continuar com ...". `GET /api/auth/oauth/<provedor>/start` leva ao provedor (código de autorização com PKCE S256, `state` e, no OpenID Connect, `nonce`) e grava esses valores num cookie `HttpOnly`, `SameSite=Lax`, de 10 minutos. A volta (`/callback`) confere o `state`, troca o código no servidor em até 2,5 s, abre a sessão e redireciona ao caminho interno pedido. Nenhum token do provedor é guardado.
+
+#### Cenário: primeira entrada
+- Dado um provedor que confirma o e-mail `maria@gmail.com` e nenhuma conta com esse e-mail
+- Quando a pessoa volta do provedor com `state` válido
+- Então nasce um aluno sem senha, ligado à conta do provedor, e a sessão é aberta
+
+#### Cenário: aluno que já tinha conta
+- Dado um aluno com o mesmo e-mail
+- Quando entra pelo provedor com e-mail verificado
+- Então a conta do provedor é ligada a esse aluno, sem conta nova
+
+#### Cenário: falhas
+- Quando o `state` não confere ou o cookie falta, a pessoa cancela, o e-mail não é verificado, o e-mail é de admin, editor ou da conta demo, a conta está desativada ou o provedor falha
+- Então volta para `/login?erro=<motivo>` (`expirado`, `cancelado`, `email-nao-verificado`, `conta-da-equipe`, `conta-desativada`, `provedor-indisponivel`) sem sessão
+
+#### Cenário: conta sem senha tenta entrar com senha
+- Dado um aluno criado pelo provedor
+- Quando faz login com e-mail e qualquer senha
+- Então recebe a mesma resposta `401` genérica
+
 ### Requisito: bloqueio por tentativas
 Cinco falhas seguidas bloqueiam a conta por 15 minutos (`LOGIN_MAX_ATTEMPTS` e `LOGIN_LOCK_MINUTES`). Além disso, 20 tentativas por IP a cada 15 minutos.
 

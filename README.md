@@ -41,6 +41,7 @@
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
 - **Contas e perfis**: a lista é pública; o **aluno** cria a própria conta com qualquer e-mail (Gmail, Outlook e outros) e entra pelo e-mail ou pelo nome de usuário; **editor** cadastra e edita; **administrador** também exclui e gerencia usuários.
+- **Entrar com Google, Microsoft (Outlook) ou GitHub**: um clique, sem senha nova; cada provedor aparece depois de configurado ([passo a passo](docs/login-social.md)).
 - **Conta de demonstração** (homologação): botão *Experimentar como aluno* na tela de entrada, sem cadastro.
 - **Dados pessoais cifrados**: e-mail e nome ficam cifrados no banco (AES-256-GCM); senhas com hash scrypt.
 - **Tela de usuários** (administrador): criar, mudar perfil, desativar e redefinir senha. Desativar ou trocar a senha encerra as sessões abertas na hora.
@@ -253,6 +254,10 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`master-bareh
 | `PERSONAL_DATA_SECRET` | | Obrigatória na API e no setup: 32+ caracteres aleatórios, chave de e-mail e nome cifrados ([0020](docs/adr/0020-dados-pessoais-cifrados-na-aplicacao.md)). Perder ou trocar torna os dados ilegíveis |
 | `DEMO_ACCOUNTS` | `off` | `on` cria e oferece a conta de demonstração do aluno ([0021](docs/adr/0021-conta-de-demonstracao-do-aluno.md)); nunca em produção |
 | `DEMO_STUDENT_USERNAME` / `DEMO_STUDENT_PASSWORD` | `aluno-master-bareh` / | Conta de demonstração (senha com 8+ caracteres, exceção só desta conta) |
+| `PUBLIC_URL` | | Endereço público do site, sem barra no fim; obrigatório com provedor de login. O retorno é `<PUBLIC_URL>/api/auth/oauth/<provedor>/callback` ([0022](docs/adr/0022-login-com-google-microsoft-e-github.md)) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | | Liga "Continuar com Google" ([como obter](docs/login-social.md)) |
+| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` / `MICROSOFT_TENANT` | / / `consumers` | Liga "Continuar com Microsoft"; `consumers` aceita só contas pessoais (Outlook.com, Hotmail) |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | | Liga "Continuar com GitHub" |
 
 ---
 
@@ -267,7 +272,9 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 | `POST` | `/courses` | editor, admin | Cria um curso (busca imagem se `imageUrl` for omitida) | `201` + `Location` | `400` · `401` · `403` · `409` código repetido · `413` |
 | `PUT` | `/courses/:id` | editor, admin | Atualiza um curso (o `id` sempre vem da URL) | `200` | `400` · `401` · `403` · `404` · `409` |
 | `DELETE` | `/courses/:id` | admin | Remove um curso | `204` | `401` · `403` · `404` |
-| `GET` | `/auth/options` | público | `{ registration, demo }`: o que a tela de entrada oferece | `200` | |
+| `GET` | `/auth/options` | público | `{ registration, demo, providers }`: o que a tela de entrada oferece | `200` | |
+| `GET` | `/auth/oauth/:provedor/start?returnUrl=` | público | Navegação: leva ao Google, Microsoft ou GitHub (PKCE, `state`, `nonce`) | `302` | `302` para `/login?erro=` |
+| `GET` | `/auth/oauth/:provedor/callback` | público | Volta do provedor: abre a sessão e redireciona ao caminho pedido | `302` | `302` para `/login?erro=<motivo>` |
 | `POST` | `/auth/login` | público | `{ login, password }`, com `login` igual ao e-mail ou ao nome de usuário; devolve o usuário e grava o cookie de sessão | `200` | `400` · `401` · `429` |
 | `POST` | `/auth/register` | público | `{ name, username, email, password }`; cria um aluno e já entra | `201` | `400` · `409` e-mail ou usuário em uso · `429` |
 | `POST` | `/auth/demo` | público | Entra na conta de demonstração, sem senha (com `DEMO_ACCOUNTS=on`) | `200` | `404` · `429` |
@@ -391,6 +398,7 @@ Controles mapeados para o [OWASP Top 10:2025](https://owasp.org/Top10/2025/) e a
 |---|---|---|
 | **Controle de acesso** | Leitura pública; escrita exige sessão; exclusão e usuários só para admin; regras centralizadas em `permissions` e verificadas na API (o frontend só esconde botões) | A01 Broken Access Control · CWE-285, CWE-862 |
 | **Dados pessoais** | E-mail e nome cifrados com AES-256-GCM (chaves por HKDF de `PERSONAL_DATA_SECRET`); e-mail localizado por índice cego HMAC-SHA-256; auditoria sem dado pessoal | A04 Cryptographic Failures · CWE-311, CWE-312 · LGPD art. 46 |
+| **Login com provedores** | Código de autorização com PKCE S256, `state` e `nonce` num cookie `HttpOnly` de uso único; troca do código só no servidor; `iss`, `aud`, `exp` e `nonce` do `id_token` conferidos; só e-mail verificado; contas da equipe ficam de fora; nenhum token do provedor guardado | A07 · CWE-352, CWE-345, CWE-287 · RFC 9700 |
 | **Cadastro** | Perfil sempre aluno, qualquer que seja o corpo; validação com whitelist; 10 cadastros por IP por hora | A01 · CWE-269, CWE-915 |
 | **Autenticação** | Senha com scrypt (12+ caracteres; só a conta demo aceita 8), mensagem genérica e hash calculado mesmo para conta inexistente, bloqueio após 5 falhas, 20 tentativas por IP a cada 15 min | A07 Authentication Failures · CWE-204, CWE-307, CWE-916 |
 | **Sessão** | Token de 256 bits em cookie `HttpOnly`, `SameSite=Strict`, `Secure` com `__Host-`; só o SHA-256 no banco; revogada em logout, desativação e troca de senha | A07 · CWE-384, CWE-613, CWE-1004 |
