@@ -39,6 +39,7 @@
 - **Acessibilidade (WCAG AA):** link "Pular para o conteúdo", rótulo em todo campo, erros associados ao campo, resultado da busca anunciado ao leitor de tela, foco visível, tema claro e escuro conforme o sistema. Ver o [design system](docs/design-system.md).
 - **Vitrine de cursos**: cartões com capa, categoria, instrutor, avaliação, alunos, duração, nível e preço; busca, 8 categorias, filtro por nível e ordens (populares, avaliação, recentes, menor preço, nome), com os filtros na URL.
 - **Matrícula gratuita** na página do curso e **Meus cursos** com progresso, conclusão e cancelamento ([ADR 0023](docs/adr/0023-vitrine-de-cursos-e-matricula-gratuita.md)).
+- **Painel do administrador** (7, 30 ou 90 dias): alunos, matrículas, taxa de conclusão, gráfico diário interativo (mouse, toque e teclado), matrículas por categoria, cursos mais procurados e atividade recente da equipe. **Painel do aluno**: andamento, progresso médio, "continue de onde parou" e sugestões ([ADR 0024](docs/adr/0024-paineis-do-administrador-e-do-aluno.md)).
 - **Gerenciar cursos** (equipe) e **cadastro de cursos** com validação de formulário (template-driven forms), categoria, nível, instrutor e subtítulo.
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
@@ -272,6 +273,8 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 | `GET` | `/courses?q=&category=&level=&sort=&page=&pageSize=` | público | Vitrine paginada; `q` busca por texto, `category` (slug) e `level` filtram, `sort` ordena (`relevancia`, `populares`, `avaliacao`, `recentes`, `menor-preco`, `nome`). Responde `{ items, total, page, pageSize }` | `200` | `400` parâmetro fora dos limites |
 | `GET` | `/categories` | público | Categorias com ícone e quantidade de cursos | `200` | |
 | `GET` | `/enrollments` | logado | Matrículas da pessoa logada, com o curso | `200` | `401` |
+| `GET` | `/enrollments/summary` | logado | Painel do aluno: em andamento, concluídos, progresso médio, `continueWith` e 4 recomendações | `200` | `401` |
+| `GET` | `/dashboard/admin?days=7\|30\|90` | admin | Painel: `totals`, `inPeriod`, `daily`, `byCategory`, `topCourses`, `recentActivity` (dias no horário de Brasília) | `200` | `400` · `401` · `403` |
 | `PUT` | `/enrollments/:courseId` | logado | Matrícula gratuita, idempotente | `201` nova · `200` já existia | `401` · `404` |
 | `PATCH` | `/enrollments/:courseId` | logado | `{ progress }` de 0 a 100; 100 conclui | `200` | `400` · `401` · `404` |
 | `DELETE` | `/enrollments/:courseId` | logado | Cancela a matrícula | `204` | `401` · `404` |
@@ -468,6 +471,12 @@ API_URL=https://localhost/api/courses INSECURE=1 bash scripts/smoke-test.sh
 | **Senha esquecida** | Não há recuperação por e-mail: o administrador redefine a senha em **Usuários**, o que também desbloqueia a conta. |
 
 ### Solução de problemas
+
+<details>
+<summary><b>Homologação: a vitrine abre com cartões vazios ou sem categorias</b></summary>
+
+O front no Netlify foi atualizado, mas a API no Render continua numa versão anterior: um deploy do Render falhou e ele manteve a última versão que funcionava. Para confirmar, abra `https://master-bareh.netlify.app/api/auth/options`: 404 indica a API antiga. No painel do Render, serviço `master-bareh`, veja **Events** e os **Logs** do deploy com falha; a linha `Configuração inválida nas variáveis de ambiente` diz qual falta. As mais comuns: `PERSONAL_DATA_SECRET` (sincronize o Blueprint, que a gera sozinho, ou informe 32+ caracteres aleatórios e nunca mais troque) e `DEMO_STUDENT_PASSWORD` (sem ela, desde a etapa dos painéis, o setup só avisa e não cria a conta demo). Depois, **Manual Deploy > Deploy latest commit**.
+</details>
 
 <details>
 <summary><b>A lista abre vazia</b></summary>
