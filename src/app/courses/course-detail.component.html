@@ -1,0 +1,109 @@
+@if (loadError) {
+  <div class="alert alert-warning" role="alert">
+    {{ loadError }} <a routerLink="/courses" class="alert-link">Voltar para os cursos</a>
+  </div>
+} @else if (course) {
+  <nav aria-label="Trilha de navegação" class="mb-3">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a routerLink="/courses">Cursos</a></li>
+      @if (course.category) {
+        <li class="breadcrumb-item"><a routerLink="/courses" [queryParams]="{ categoria: course.category.slug }">{{ course.category.name }}</a></li>
+      }
+      <li class="breadcrumb-item active" aria-current="page">{{ course.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-lg-8 order-2 order-lg-1">
+      <header class="mb-hero mb-4">
+        <h1 class="h2 mb-2">{{ course.name }}</h1>
+        @if (course.headline) {
+          <p class="mb-hero-lead fs-5 mb-3">{{ course.headline }}</p>
+        }
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <span class="d-inline-flex align-items-center gap-2 mb-hero-stars">
+            <span class="fw-bold" aria-hidden="true">{{ course.rating | number: '1.1-1' }}</span>
+            <app-star [rating]="course.rating"></app-star>
+          </span>
+          <span>{{ studentsLabel(course.students) }}</span>
+          @if (course.instructor) {
+            <span>Com {{ course.instructor }}</span>
+          }
+        </div>
+      </header>
+
+      <section aria-labelledby="sobre" class="mb-4">
+        <h2 id="sobre" class="h4">Sobre o curso</h2>
+        <p class="mb-course-description">{{ course.description }}</p>
+      </section>
+
+      <section aria-labelledby="detalhes">
+        <h2 id="detalhes" class="h4">Detalhes</h2>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Nível</dt>
+          <dd class="col-sm-8">{{ levelLabel(course.level) }}</dd>
+          @if (course.duration) {
+            <dt class="col-sm-4">Duração</dt>
+            <dd class="col-sm-8">{{ durationLabel(course.duration) }}</dd>
+          }
+          @if (course.category) {
+            <dt class="col-sm-4">Categoria</dt>
+            <dd class="col-sm-8">{{ course.category.name }}</dd>
+          }
+          @if (course.releaseDate) {
+            <dt class="col-sm-4">Lançamento</dt>
+            <dd class="col-sm-8">{{ course.releaseDate | date: 'dd/MM/yyyy' }}</dd>
+          }
+          @if (course.code) {
+            <dt class="col-sm-4">Código</dt>
+            <dd class="col-sm-8"><code>{{ course.code }}</code></dd>
+          }
+        </dl>
+      </section>
+    </div>
+
+    <aside class="col-lg-4 order-1 order-lg-2" aria-labelledby="matricula">
+      <div class="card mb-enroll-card">
+        <img [src]="course.imageUrl" alt="" class="mb-course-cover">
+        <div class="card-body">
+          <h2 id="matricula" class="visually-hidden">Matrícula</h2>
+          <p class="fs-3 fw-bold mb-1">
+            @if (course.price === 0) {
+              Gratuito
+            } @else {
+              {{ course.price | currency }}
+            }
+          </p>
+          <p class="small text-body-secondary">A matrícula é gratuita nesta fase do Master Bareh{{ course.price === 0 ? '' : '; o preço é só uma referência' }}.</p>
+
+          <div aria-live="polite">
+            @if (message) {
+              <div class="alert alert-success py-2" role="status">{{ message }}</div>
+            }
+            @if (errorMessage) {
+              <div class="alert alert-danger py-2" role="alert">{{ errorMessage }}</div>
+            }
+          </div>
+
+          @if (enrollment) {
+            <p class="mb-2"><span class="fa-solid fa-circle-check mb-text-success me-1" aria-hidden="true"></span>Você está matriculado ({{ enrollment.progress }}% concluído).</p>
+            <a routerLink="/my-courses" class="btn btn-primary btn-lg w-100">Ir para Meus cursos</a>
+          } @else if (auth.user()) {
+            <button type="button" class="btn btn-primary btn-lg w-100" (click)="enroll()" [disabled]="enrolling">
+              @if (enrolling) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Matriculando...
+              } @else {
+                Matricular-se gratuitamente
+              }
+            </button>
+          } @else {
+            <a routerLink="/login" [queryParams]="{ returnUrl: '/courses/' + course.id }" class="btn btn-primary btn-lg w-100">Entrar para se matricular</a>
+            <p class="small text-center mt-2 mb-0">Não tem conta? <a routerLink="/cadastro" [queryParams]="{ returnUrl: '/courses/' + course.id }">Crie grátis</a></p>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+} @else {
+  <p class="text-body-secondary" role="status">Carregando o curso...</p>
+}

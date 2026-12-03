@@ -1,6 +1,6 @@
 # 0021 · Conta de demonstração do aluno, só fora da produção
 
-Status: proposta
+Status: aceita
 Data: 2026-12-03
 
 ## Contexto

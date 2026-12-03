@@ -40,6 +40,25 @@ export interface UserIdentitiesTable {
   created_at: CreatedAt;
 }
 
+export type CourseLevel = 'iniciante' | 'intermediario' | 'avancado' | 'todos';
+
+export interface CategoriesTable {
+  id: Generated<number>;
+  slug: string;
+  name: string;
+  icon: string;
+  position: Generated<number>;
+}
+
+export interface EnrollmentsTable {
+  user_id: number;
+  course_id: number;
+  progress: Generated<number>;
+  enrolled_at: CreatedAt;
+  completed_at: Date | null;
+  updated_at: UpdatedAt;
+}
+
 export interface CoursesTable {
   id: Generated<number>;
   name: string;
@@ -50,6 +69,10 @@ export interface CoursesTable {
   code: string | null;
   release_date: string | null;
   image_url: string;
+  category_id: number | null;
+  level: Generated<CourseLevel>;
+  instructor: string | null;
+  headline: string | null;
   created_by: number | null;
   updated_by: number | null;
   created_at: CreatedAt;
@@ -72,5 +95,7 @@ export interface Database {
   sessions: SessionsTable;
   user_identities: UserIdentitiesTable;
   courses: CoursesTable;
+  categories: CategoriesTable;
+  enrollments: EnrollmentsTable;
   audit_log: AuditLogTable;
 }

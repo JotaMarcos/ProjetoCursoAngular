@@ -28,7 +28,7 @@ describe('NavBarComponent', () => {
     TestBed.inject(AuthService).user.set({ id: 2, username: 'editora', name: 'Ana Souza', email: 'editor@cursos.test', role: 'editor', active: true, demo: false });
     const fixture = TestBed.createComponent(NavBarComponent);
     fixture.detectChanges();
-    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Sair']);
+    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Meus cursos', 'Gerenciar cursos', 'Sair']);
     expect(fixture.nativeElement.textContent).toContain('Olá, Ana');
     expect(fixture.nativeElement.textContent).toContain('Editor');
     expect(fixture.nativeElement.textContent).not.toContain('editor@cursos.test');
@@ -39,11 +39,18 @@ describe('NavBarComponent', () => {
     auth.user.set({ id: 1, username: 'master-bareh-admin', name: 'Admin', email: 'admin@cursos.test', role: 'admin', active: true, demo: false });
     const fixture = TestBed.createComponent(NavBarComponent);
     fixture.detectChanges();
-    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Usuários', 'Sair']);
+    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Meus cursos', 'Gerenciar cursos', 'Usuários', 'Sair']);
 
     fixture.componentInstance.logout();
     TestBed.inject(HttpTestingController).expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     expect(auth.user()).toBeNull();
+  });
+
+  it('aluno vê Meus cursos, sem Gerenciar cursos', () => {
+    TestBed.inject(AuthService).user.set({ id: 3, username: 'maria', name: 'Maria', email: 'maria@gmail.com', role: 'student', active: true, demo: false });
+    const fixture = TestBed.createComponent(NavBarComponent);
+    fixture.detectChanges();
+    expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Meus cursos', 'Sair']);
   });
 
   it('abre e fecha o menu pelo botão (telas pequenas)', () => {

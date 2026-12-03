@@ -1,6 +1,6 @@
 # 0022 · Login com Google, Microsoft e GitHub (OAuth 2.0 com PKCE)
 
-Status: proposta
+Status: aceita
 Data: 2026-12-03
 
 ## Contexto

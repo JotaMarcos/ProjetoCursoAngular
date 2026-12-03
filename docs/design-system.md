@@ -84,6 +84,10 @@ Espaçamento: escala do Bootstrap (`.p-*`, `.m-*`, `.gap-*`), sem valores avulso
 | Separador "ou" (`.mb-auth-divider`) | | | `role="presentation"`; a alternativa (demonstração, provedores) tem texto próprio |
 | Mostrar senha (`.mb-password-toggle`) | | mostrando, oculta | Texto visível ("Mostrar"/"Ocultar") além do ícone; `aria-pressed` e `aria-controls`; alvo de 44 px (WCAG 2.5.8) |
 | Ajuda do campo | dica, aviso (`.mb-text-warning`), ok (`.mb-text-success`) | | Ligada por `aria-describedby`; mudanças em `aria-live="polite"` (Caps Lock, caracteres que faltam) |
+| Filtro em chip (`.mb-chip`) | normal, ativo | hover, foco visível, ativo (índigo com texto claro) | `<button>` com `aria-pressed`; quantidade de cursos só para leitor de tela; alvo de 44 px; quebra linha em vez de rolar na horizontal |
+| Cartão de curso (`app-course-card`, `.mb-course-card`) | com ou sem categoria, gratuito ou pago | hover e foco elevam o cartão; contorno índigo no foco | Título `h2` ou `h3` com link que cobre o cartão (`stretched-link`); capa decorativa com `alt=""`; nota em número (`.mb-rating-number`) além das estrelas; subtítulo em até 2 linhas; movimento desligado com `prefers-reduced-motion` |
+| Selo "Gratuito" (`.mb-badge-free`) | | | Texto, não só cor; branco sobre verde-petróleo (5,47:1) |
+| Barra de progresso | | | `role="progressbar"` com `aria-valuenow` e `aria-label` com o nome do curso; percentual também em texto |
 
 ## Padrões
 

@@ -13,6 +13,7 @@ import * as m0007 from './migrations/0007-usuarios-sem-exclusao.js';
 import * as m0008 from './migrations/0008-busca-textual-de-cursos.js';
 import { contasDeAlunoEDadosCifrados } from './migrations/0009-contas-de-aluno-e-dados-cifrados.js';
 import * as m0010 from './migrations/0010-login-com-provedores.js';
+import * as m0011 from './migrations/0011-vitrine-e-matriculas.js';
 
 // Lista explícita em vez de leitura de pasta: funciona igual em src (tsx/Vitest) e em dist.
 // A ordem é a das chaves; uma migration nova sempre entra no fim.
@@ -26,7 +27,8 @@ const migrations = (cipher: PersonalDataCipher): Record<string, Migration> => ({
   '0007-usuarios-sem-exclusao': m0007,
   '0008-busca-textual-de-cursos': m0008,
   '0009-contas-de-aluno-e-dados-cifrados': contasDeAlunoEDadosCifrados(cipher),
-  '0010-login-com-provedores': m0010
+  '0010-login-com-provedores': m0010,
+  '0011-vitrine-e-matriculas': m0011
 });
 
 /** cipher: a 0009 cifra os dados pessoais já existentes (ADR 0020). */

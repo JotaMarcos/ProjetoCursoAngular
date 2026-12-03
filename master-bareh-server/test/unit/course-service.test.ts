@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 
 import { CourseService } from '../../src/modules/courses/application/course-service.js';
 import type { CourseRepository, CourseSearch, ImageFinder } from '../../src/modules/courses/application/ports.js';
-import { searchTerms, type Course, type CourseInput, type NewCourse } from '../../src/modules/courses/domain/course.js';
+import { effectiveSort, searchTerms, type Course, type CourseInput, type NewCourse } from '../../src/modules/courses/domain/course.js';
 import type { Actor } from '../../src/shared/actor.js';
 import { DomainError } from '../../src/shared/domain-error.js';
 
@@ -39,6 +39,8 @@ class InMemoryCourseRepository implements CourseRepository {
     this.courses = this.courses.filter(item => item.id !== id);
     return course;
   }
+
+  async categories() { return []; }
 }
 
 class SpyImageFinder implements ImageFinder {
@@ -69,6 +71,18 @@ describe('searchTerms (regra do domínio)', () => {
   });
 });
 
+describe('effectiveSort (regra do domínio)', () => {
+  test.each([
+    [undefined, true, 'relevancia'],
+    [undefined, false, 'populares'],
+    ['relevancia', false, 'populares'],
+    ['menor-preco', true, 'menor-preco'],
+    ['nome', false, 'nome']
+  ] as const)('pedido %s com texto=%s vira %s', (sort, hasTerms, expected) => {
+    expect(effectiveSort(sort, hasTerms)).toBe(expected);
+  });
+});
+
 describe('CourseService', () => {
   let repository: InMemoryCourseRepository;
   let images: SpyImageFinder;
@@ -82,7 +96,12 @@ describe('CourseService', () => {
 
   test('a busca repassa ao repositório os termos tratados pelo domínio', async () => {
     await service.search({ text: 'Angular  Router!', page: 2, pageSize: 5 });
-    expect(repository.lastSearch).toEqual({ terms: ['angular', 'router'], page: 2, pageSize: 5 });
+    expect(repository.lastSearch).toEqual({ terms: ['angular', 'router'], page: 2, pageSize: 5, category: undefined, level: undefined, sort: 'relevancia' });
+  });
+
+  test('filtros e ordem chegam ao repositório; sem texto, a ordem padrão é populares', async () => {
+    await service.search({ text: '', page: 1, pageSize: 12, category: 'dados', level: 'iniciante' });
+    expect(repository.lastSearch).toMatchObject({ terms: [], category: 'dados', level: 'iniciante', sort: 'populares' });
   });
 
   test('sem imagem informada, busca pelo nome do curso', async () => {

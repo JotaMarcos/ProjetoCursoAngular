@@ -1,9 +1,9 @@
 <header class="mb-hero mb-4">
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
     <div>
-      <p class="mb-eyebrow mb-1">Tecnologia · Negócios · Inovação</p>
-      <h1 class="h2 mb-2">Catálogo de cursos</h1>
-      <p class="mb-hero-lead mb-0">Encontre o próximo passo da sua carreira: busque por nome, código ou assunto.</p>
+      <p class="mb-eyebrow mb-1">Área da equipe</p>
+      <h1 class="h2 mb-2">Gerenciar cursos</h1>
+      <p class="mb-hero-lead mb-0">Busque por nome, código ou assunto para editar ou excluir. Os alunos veem os cursos na <a routerLink="/courses" class="link-light">vitrine</a>.</p>
     </div>
     @if (auth.canEditCourses()) {
       <a routerLink="/course/new" class="btn btn-light fw-semibold">

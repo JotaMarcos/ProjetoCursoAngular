@@ -1,0 +1,87 @@
+<h1 class="h3 mb-3">Meus cursos</h1>
+
+<div aria-live="polite">
+  @if (message) {
+    <div class="alert alert-success" role="status">{{ message }}</div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+  }
+</div>
+
+@if (loadError) {
+  <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+    <span class="me-auto">{{ loadError }}</span>
+    <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="load()">Tentar de novo</button>
+  </div>
+} @else if (loading) {
+  <p class="text-body-secondary" role="status">Carregando os seus cursos...</p>
+} @else if (!enrollments.length) {
+  <div class="text-center py-5 mb-surface">
+    <span class="fa-solid fa-book-open fs-1 d-block mb-3 text-body-secondary" aria-hidden="true"></span>
+    <p class="fs-5">Você ainda não se matriculou em nenhum curso.</p>
+    <a routerLink="/courses" class="btn btn-primary btn-lg">Escolher um curso</a>
+  </div>
+} @else {
+  <div class="btn-group mb-3" role="group" aria-label="Filtrar meus cursos">
+    <button type="button" class="btn" [class.btn-primary]="tab === 'andamento'" [class.btn-outline-primary]="tab !== 'andamento'"
+      [attr.aria-pressed]="tab === 'andamento'" (click)="tab = 'andamento'">
+      Em andamento ({{ inProgress.length }})
+    </button>
+    <button type="button" class="btn" [class.btn-primary]="tab === 'concluidos'" [class.btn-outline-primary]="tab !== 'concluidos'"
+      [attr.aria-pressed]="tab === 'concluidos'" (click)="tab = 'concluidos'">
+      Concluídos ({{ completed.length }})
+    </button>
+  </div>
+
+  @if (!visible.length) {
+    <p class="text-body-secondary">
+      {{ tab === 'andamento' ? 'Nenhum curso em andamento. Que tal começar um novo?' : 'Você ainda não concluiu nenhum curso. Continue firme!' }}
+    </p>
+  }
+
+  <ul class="list-unstyled d-grid gap-3 mb-0">
+    @for (item of visible; track item.course.id) {
+      <li class="card">
+        <div class="card-body d-flex flex-column flex-sm-row gap-3">
+          <img [src]="item.course.imageUrl" alt="" class="mb-my-course-cover rounded" width="160" height="90" loading="lazy">
+          <div class="flex-grow-1">
+            <h2 class="h5 mb-1"><a [routerLink]="['/courses', item.course.id]">{{ item.course.name }}</a></h2>
+            <p class="small text-body-secondary mb-2">
+              @if (item.course.instructor) { {{ item.course.instructor }} · }
+              @if (item.course.duration) { {{ durationLabel(item.course.duration) }} · }
+              Matrícula em {{ item.enrolledAt | date: 'dd/MM/yyyy' }}
+            </p>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="progress flex-grow-1" role="progressbar" [attr.aria-label]="'Progresso em ' + item.course.name"
+                [attr.aria-valuenow]="item.progress" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" [style.width.%]="item.progress"></div>
+              </div>
+              <span class="small fw-semibold text-nowrap">{{ item.progress }}%</span>
+            </div>
+            @if (item.completedAt) {
+              <p class="small mb-2"><span class="fa-solid fa-trophy mb-text-warning me-1" aria-hidden="true"></span>Concluído em {{ item.completedAt | date: 'dd/MM/yyyy' }}</p>
+            }
+            <div class="d-flex flex-wrap gap-2">
+              @if (item.progress < 100) {
+                <button type="button" class="btn btn-sm btn-primary" (click)="advance(item)">
+                  Registrar avanço (+{{ step }}%)<span class="visually-hidden"> em {{ item.course.name }}</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-success" (click)="complete(item)">
+                  Marcar como concluído<span class="visually-hidden"> {{ item.course.name }}</span>
+                </button>
+              } @else {
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="restart(item)">
+                  Fazer de novo<span class="visually-hidden"> {{ item.course.name }}</span>
+                </button>
+              }
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="cancel(item)">
+                Cancelar matrícula<span class="visually-hidden"> em {{ item.course.name }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </li>
+    }
+  </ul>
+}

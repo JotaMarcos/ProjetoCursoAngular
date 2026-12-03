@@ -20,9 +20,11 @@ import { PgSessionStore } from './modules/auth/infrastructure/pg-session-store.j
 import { PgUserRepository } from './modules/auth/infrastructure/pg-user-repository.js';
 import { ScryptPasswordHasher } from './modules/auth/infrastructure/scrypt-password-hasher.js';
 import { CourseService } from './modules/courses/application/course-service.js';
+import { EnrollmentService } from './modules/courses/application/enrollment-service.js';
 import type { ImageFinder } from './modules/courses/application/ports.js';
-import { courseRoutes } from './modules/courses/http/course-routes.js';
+import { categoryRoutes, courseRoutes, enrollmentRoutes } from './modules/courses/http/course-routes.js';
 import { PgCourseRepository } from './modules/courses/infrastructure/pg-course-repository.js';
+import { PgEnrollmentRepository } from './modules/courses/infrastructure/pg-enrollment-repository.js';
 import { healthRoutes } from './modules/health/health-routes.js';
 import type { PersonalDataCipher } from './shared/crypto/personal-data-cipher.js';
 import type { Database } from './shared/db/schema.js';
@@ -97,8 +99,15 @@ export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher
   app.use('/api/auth/oauth', oauthRoutes(external, auth, cookie, env.COOKIE_SECURE));
   app.use('/api/auth', authRoutes(auth, userService, cookie, { demoEnabled, providers: external.enabled() }));
   app.use('/api/users', userRoutes(userService));
+  const courseService = new CourseService(new PgCourseRepository(db), imageFinder);
+  app.use('/api/categories', categoryRoutes(courseService));
+  app.use('/api/enrollments', enrollmentRoutes({
+    service: new EnrollmentService(new PgEnrollmentRepository(db)),
+    canEnroll: requireUser(),
+    actorOf
+  }));
   app.use('/api/courses', courseRoutes({
-    service: new CourseService(new PgCourseRepository(db), imageFinder),
+    service: courseService,
     canEdit: requireUser(permissions.editCourses),
     canDelete: requireUser(permissions.deleteCourses),
     actorOf

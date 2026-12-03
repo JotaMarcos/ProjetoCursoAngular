@@ -1,6 +1,7 @@
 # 0005 · Perfis admin e editor, com leitura pública
 
-Status: aceita
+Status: substituída
+Substituída por: 0019
 Data: 2026-12-01
 
 ## Contexto

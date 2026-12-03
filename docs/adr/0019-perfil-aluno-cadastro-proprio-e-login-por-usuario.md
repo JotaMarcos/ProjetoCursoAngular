@@ -1,8 +1,8 @@
 # 0019 · Perfil aluno, cadastro próprio e login por nome de usuário ou e-mail
 
-Status: proposta
-Data: 2026-12-03
+Status: aceita
 Substitui: 0005
+Data: 2026-12-03
 
 ## Contexto
 O catálogo passa a atender alunos, além da equipe que mantém os cursos. O público inclui pessoas com pouca familiaridade com tecnologia: o cadastro precisa ser curto, aceitar qualquer provedor de e-mail (Gmail, Outlook e outros) e o acesso precisa de um identificador fácil de lembrar e de ditar. A 0005 só previa `admin` e `editor`, criados pelo administrador, e login por e-mail.
