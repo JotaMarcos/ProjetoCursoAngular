@@ -49,7 +49,7 @@ Usuários são desativados, nunca excluídos, para preservar a autoria na audito
 O setup cria o primeiro admin com `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_NAME` e `ADMIN_PASSWORD`, somente se o e-mail ainda não existir. Se existir com outro nome de usuário, só o nome muda. Trocar a senha nas variáveis não altera a senha, exceto com `setup.js reset-admin`, executado pelo operador.
 
 ### Requisito: conta de demonstração
-Com `DEMO_ACCOUNTS=on`, o setup cria uma vez a conta `DEMO_STUDENT_USERNAME` com `DEMO_STUDENT_PASSWORD` (mínimo de 8, exceção só desta conta), perfil aluno e `demo = true`. O banco recusa conta demo com outro perfil; a API recusa trocar perfil ou senha dela (`409`). O admin pode desativá-la.
+Com `DEMO_ACCOUNTS=on`, o setup garante a conta `DEMO_STUDENT_USERNAME`, perfil aluno e `demo = true` (ADR 0025). A senha é `DEMO_STUDENT_PASSWORD` (mínimo de 8, exceção só desta conta), atualizada a cada deploy; sem ela, a conta nasce com senha aleatória e só o botão "Experimentar como aluno" entra. Nome de usuário já usado por conta comum não é tomado: o setup registra o erro e segue. O banco recusa conta demo com outro perfil; a API recusa trocar perfil ou senha dela (`409`). O admin pode desativá-la.
 
 ### Requisito: recuperação de senha
 Não há recuperação por e-mail. O admin redefine a senha, o que também desbloqueia a conta. A senha do admin inicial pode ser redefinida pelo operador com `setup.js reset-admin`.

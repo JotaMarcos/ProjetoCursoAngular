@@ -90,9 +90,29 @@ describe('UserService', () => {
     });
 
     test('é aluno, marcada como demo, com e-mail reservado e criada uma única vez', async () => {
-      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'outra-senha' })).toBe('unchanged');
+      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Toor@321' })).toBe('unchanged');
+      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh' })).toBe('unchanged');
+      expect(users.users).toHaveLength(2);
       expect(users.users[1]).toMatchObject({ role: 'student', demo: true, email: 'aluno-master-bareh@demo.invalid' });
       await expect(auth.login('aluno-master-bareh', 'Toor@321')).resolves.toMatchObject({ user: { demo: true } });
+    });
+
+    test('a senha segue DEMO_STUDENT_PASSWORD quando ela muda', async () => {
+      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Toor#1234567' })).toBe('password-updated');
+      await expect(auth.login('aluno-master-bareh', 'Toor#1234567')).resolves.toMatchObject({ user: { demo: true } });
+      await expect(auth.login('aluno-master-bareh', 'Toor@321')).rejects.toMatchObject({ kind: 'unauthorized' });
+    });
+
+    test('sem senha no ambiente, a conta nasce mesmo assim e o botão entra', async () => {
+      expect(await service.ensureDemoStudent({ username: 'outra-demo' })).toBe('created');
+      const demoAuth = new AuthService(users, sessions, new PlainHasher(), { sessionTtlHours: 8, maxFailedAttempts: 5, lockMinutes: 15, demoUsername: 'outra-demo' });
+      await expect(demoAuth.loginDemo()).resolves.toMatchObject({ user: { username: 'outra-demo', demo: true } });
+    });
+
+    test('nunca toma o nome de usuário de uma conta comum', async () => {
+      await service.register({ username: 'aluno-comum', name: 'Aluno', email: 'aluno@gmail.com', password: PASSWORD });
+      expect(await service.ensureDemoStudent({ username: 'aluno-comum', password: 'Toor#1234567' })).toBe('taken');
+      await expect(auth.login('aluno-comum', PASSWORD)).resolves.toMatchObject({ user: { demo: false } });
     });
 
     test('não muda de perfil nem de senha, mas pode ser desativada', async () => {

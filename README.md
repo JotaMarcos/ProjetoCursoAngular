@@ -213,7 +213,7 @@ npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api p
 
 Decisão e limites na [ADR 0018](docs/adr/0018-homologacao-no-netlify-e-render.md). Toda a configuração está versionada: [`render.yaml`](render.yaml) (API, PostgreSQL 18, comandos e variáveis) e [`netlify.toml`](netlify.toml) (build, Node, proxy de `/api` e cabeçalhos de segurança).
 
-1. **Render:** *New > Blueprint*, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e cria o banco `master-bareh-db` e o serviço `master-bareh` (endereço `https://master-bareh.onrender.com`). Pede `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ caracteres) e `DEMO_STUDENT_PASSWORD` (8+), que não ficam no repositório; `PERSONAL_DATA_SECRET` é gerada pelo próprio Render. Num Blueprint já criado, a sincronização pede a `DEMO_STUDENT_PASSWORD`. Daí em diante, cada commit na `main` publica de novo.
+1. **Render:** *New > Blueprint*, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e cria o banco `master-bareh-db` e o serviço `master-bareh` (endereço `https://master-bareh.onrender.com`). Pede `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ caracteres) e `DEMO_STUDENT_PASSWORD` (8+), que não ficam no repositório; `PERSONAL_DATA_SECRET` é gerada pelo próprio Render. Sem `DEMO_STUDENT_PASSWORD`, a conta de demonstração existe do mesmo jeito e entra só pelo botão "Experimentar como aluno"; com ela, também por usuário e senha. Daí em diante, cada commit na `main` publica de novo.
 2. **Netlify:** *Add new site > Import an existing project*, escolha este repositório. Tudo vem do `netlify.toml`; o site fica em `https://master-bareh.netlify.app`.
 3. Valide pelo endereço do Netlify (a primeira chamada pode levar cerca de 1 minuto, porque a API gratuita hiberna):
    ```bash
@@ -258,7 +258,7 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`master-bareh
 | `ADMIN_USERNAME` / `ADMIN_NAME` | `admin` / `Administrador` | Nome de usuário (neste projeto, `master-bareh-admin`) e nome do primeiro administrador |
 | `PERSONAL_DATA_SECRET` | | Obrigatória na API e no setup: 32+ caracteres aleatórios, chave de e-mail e nome cifrados ([0020](docs/adr/0020-dados-pessoais-cifrados-na-aplicacao.md)). Perder ou trocar torna os dados ilegíveis |
 | `DEMO_ACCOUNTS` | `off` | `on` cria e oferece a conta de demonstração do aluno ([0021](docs/adr/0021-conta-de-demonstracao-do-aluno.md)); nunca em produção |
-| `DEMO_STUDENT_USERNAME` / `DEMO_STUDENT_PASSWORD` | `aluno-master-bareh` / | Conta de demonstração (senha com 8+ caracteres, exceção só desta conta) |
+| `DEMO_STUDENT_USERNAME` / `DEMO_STUDENT_PASSWORD` | `aluno-master-bareh` / | Conta de demonstração (senha com 8+ caracteres, exceção só desta conta; sem ela, só o botão entra) |
 | `PUBLIC_URL` | | Endereço público do site, sem barra no fim; obrigatório com provedor de login. O retorno é `<PUBLIC_URL>/api/auth/oauth/<provedor>/callback` ([0022](docs/adr/0022-login-com-google-microsoft-e-github.md)) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | | Liga "Continuar com Google" ([como obter](docs/login-social.md)) |
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` / `MICROSOFT_TENANT` | / / `consumers` | Liga "Continuar com Microsoft"; `consumers` aceita só contas pessoais (Outlook.com, Hotmail) |
@@ -442,7 +442,7 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 
 ```bash
 npm test -- --watch=false   # Frontend: 112 testes (Vitest + jsdom)
-npm run test:server         # API: 140 unitários + 93 de integração (PostgreSQL via Testcontainers)
+npm run test:server         # API: 143 unitários + 93 de integração (PostgreSQL via Testcontainers)
 npm run arch                 # API: dependências entre camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # 38 verificações na API em execução, com login (Git Bash, Linux ou macOS)
 

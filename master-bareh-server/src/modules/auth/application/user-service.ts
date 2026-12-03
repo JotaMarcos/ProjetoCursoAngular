@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import type { Actor } from '../../../shared/actor.js';
 import {
   cannotChangeOwnAccess,
@@ -25,6 +27,7 @@ export interface UserUpdateInput {
 }
 
 export type EnsureResult = 'created' | 'unchanged' | 'username-updated';
+export type DemoEnsureResult = 'created' | 'unchanged' | 'password-updated' | 'taken';
 
 export class UserService {
   constructor(
@@ -106,11 +109,24 @@ export class UserService {
     return true;
   }
 
-  /** Conta de demonstração do aluno (ADR 0021): criada uma vez, sem alterar a senha depois. */
-  async ensureDemoStudent(input: { username: string; password: string }): Promise<EnsureResult> {
-    if (await this.users.findCredentials(input.username)) {
-      return 'unchanged';
+  /**
+   * Conta de demonstração do aluno (ADRs 0021 e 0025). Sem senha no ambiente, nasce com senha aleatória:
+   * o botão "Experimentar como aluno" não usa senha. Com senha no ambiente, a conta passa a usá-la.
+   * Nunca toma o nome de usuário de uma conta comum ("taken").
+   */
+  async ensureDemoStudent(input: { username: string; password?: string | undefined }): Promise<DemoEnsureResult> {
+    const existing = await this.users.findCredentials(input.username);
+    if (existing && !existing.demo) {
+      return 'taken';
     }
+    if (existing) {
+      if (!input.password || (existing.passwordHash && await this.hasher.verify(input.password, existing.passwordHash))) {
+        return 'unchanged';
+      }
+      await this.users.update(existing.id, { passwordHash: await this.hasher.hash(input.password) }, null);
+      return 'password-updated';
+    }
+    const password = input.password ?? randomBytes(24).toString('base64url');
     await this.users.create({
       username: input.username,
       name: 'Aluno de demonstração',
@@ -118,7 +134,7 @@ export class UserService {
       email: `${input.username}@demo.invalid`,
       role: 'student',
       demo: true,
-      passwordHash: await this.hasher.hash(input.password)
+      passwordHash: await this.hasher.hash(password)
     }, null);
     return 'created';
   }
