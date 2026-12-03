@@ -36,7 +36,7 @@ export class AuthService {
   /** Recursos da tela de entrada; se a API não responder, mostra só o essencial. */
   options(): Observable<AuthOptions> {
     this.options$ ??= this.http.get<AuthOptions>(`${this.url}/options`).pipe(
-      catchError(() => of({ registration: true, demo: false })),
+      catchError(() => of<AuthOptions>({ registration: true, demo: false, providers: [] })),
       shareReplay(1)
     );
     return this.options$;

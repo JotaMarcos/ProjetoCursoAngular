@@ -2,10 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { Observable } from 'rxjs';
+
 import { safeReturnUrl } from './auth.guard';
 import { AuthService } from './auth.service';
 import { authErrorMessage } from './login.component';
-import { PASSWORD_MIN_LENGTH, Registration, suggestUsername, USERNAME_PATTERN } from './user';
+import { AuthOptions, PASSWORD_MIN_LENGTH, Registration, suggestUsername, USERNAME_PATTERN } from './user';
 
 @Component({
   templateUrl: './register.component.html',
@@ -19,6 +21,8 @@ export class RegisterComponent {
 
   readonly passwordMinLength = PASSWORD_MIN_LENGTH;
   readonly usernamePattern = USERNAME_PATTERN;
+  readonly options$: Observable<AuthOptions> = this.auth.options();
+  readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   data: Registration = { name: '', username: '', email: '', password: '' };
   showPassword = false;

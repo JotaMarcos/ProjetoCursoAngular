@@ -14,7 +14,8 @@ export interface UsersTable {
   email_encrypted: string;
   /** HMAC-SHA-256 do e-mail normalizado: busca no login e unicidade sem texto claro. */
   email_hash: Buffer;
-  password_hash: string;
+  /** null: conta só com provedor externo (ADR 0022). */
+  password_hash: string | null;
   role: 'admin' | 'editor' | 'student';
   active: Generated<boolean>;
   demo: Generated<boolean>;
@@ -30,6 +31,13 @@ export interface SessionsTable {
   created_at: CreatedAt;
   last_seen_at: Generated<Date>;
   expires_at: Date;
+}
+
+export interface UserIdentitiesTable {
+  provider: 'google' | 'microsoft' | 'github';
+  subject: string;
+  user_id: number;
+  created_at: CreatedAt;
 }
 
 export interface CoursesTable {
@@ -62,6 +70,7 @@ export interface AuditLogTable {
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
+  user_identities: UserIdentitiesTable;
   courses: CoursesTable;
   audit_log: AuditLogTable;
 }

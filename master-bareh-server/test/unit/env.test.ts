@@ -69,3 +69,17 @@ describe('admin inicial e conta demo (ADRs 0019 e 0021)', () => {
     expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'Toor@321' }).DEMO_STUDENT_PASSWORD).toBe('Toor@321');
   });
 });
+describe('provedores de login (ADR 0022)', () => {
+  test('vazio conta como ausente; ID e segredo vão juntos; PUBLIC_URL obrigatória com provedor', () => {
+    expect(loadApiEnv({ ...api, GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', PUBLIC_URL: '' }).GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(() => loadApiEnv({ ...api, PUBLIC_URL: 'https://site.test', GOOGLE_CLIENT_ID: 'g' })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(() => loadApiEnv({ ...api, GITHUB_CLIENT_ID: 'h', GITHUB_CLIENT_SECRET: 's' })).toThrow(/PUBLIC_URL/);
+    const env = loadApiEnv({ ...api, PUBLIC_URL: 'https://master-bareh.netlify.app', GITHUB_CLIENT_ID: 'h', GITHUB_CLIENT_SECRET: 's' });
+    expect(env).toMatchObject({ GITHUB_CLIENT_ID: 'h', MICROSOFT_TENANT: 'consumers' });
+  });
+
+  test('PUBLIC_URL sem caminho nem barra no fim', () => {
+    expect(() => loadApiEnv({ ...api, PUBLIC_URL: 'https://site.test/' })).toThrow(/sem barra/);
+    expect(() => loadApiEnv({ ...api, PUBLIC_URL: 'site.test' })).toThrow(/PUBLIC_URL/);
+  });
+});

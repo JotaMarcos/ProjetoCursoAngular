@@ -12,6 +12,7 @@ import * as m0006 from './migrations/0006-remover-indice-trigram-sem-uso.js';
 import * as m0007 from './migrations/0007-usuarios-sem-exclusao.js';
 import * as m0008 from './migrations/0008-busca-textual-de-cursos.js';
 import { contasDeAlunoEDadosCifrados } from './migrations/0009-contas-de-aluno-e-dados-cifrados.js';
+import * as m0010 from './migrations/0010-login-com-provedores.js';
 
 // Lista explícita em vez de leitura de pasta: funciona igual em src (tsx/Vitest) e em dist.
 // A ordem é a das chaves; uma migration nova sempre entra no fim.
@@ -24,7 +25,8 @@ const migrations = (cipher: PersonalDataCipher): Record<string, Migration> => ({
   '0006-remover-indice-trigram-sem-uso': m0006,
   '0007-usuarios-sem-exclusao': m0007,
   '0008-busca-textual-de-cursos': m0008,
-  '0009-contas-de-aluno-e-dados-cifrados': contasDeAlunoEDadosCifrados(cipher)
+  '0009-contas-de-aluno-e-dados-cifrados': contasDeAlunoEDadosCifrados(cipher),
+  '0010-login-com-provedores': m0010
 });
 
 /** cipher: a 0009 cifra os dados pessoais já existentes (ADR 0020). */

@@ -1,10 +1,11 @@
 import type { Actor } from '../../../shared/actor.js';
-import type { Role, User } from '../domain/user.js';
+import type { ProviderId, Role, User } from '../domain/user.js';
 
 // Portas: os casos de uso de autenticação não conhecem PostgreSQL, criptografia nem o algoritmo de hash.
 
 export interface UserCredentials extends User {
-  passwordHash: string;
+  /** null: conta criada por provedor externo, sem senha (ADR 0022). */
+  passwordHash: string | null;
   lockedUntil: Date | null;
 }
 
@@ -13,7 +14,7 @@ export interface NewUser {
   name: string;
   /** Já normalizado (minúsculas); o repositório cifra e indexa. */
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
   role: Role;
   demo?: boolean;
 }
@@ -37,6 +38,12 @@ export interface UserRepository {
   /** Soma uma falha; ao atingir o limite, bloqueia a conta e zera o contador. */
   registerFailedLogin(id: number, maxAttempts: number, lockMinutes: number): Promise<void>;
   clearFailedLogins(id: number): Promise<void>;
+  /** Usuário ligado à conta do provedor, ou null. */
+  findByIdentity(provider: ProviderId, subject: string): Promise<User | null>;
+  /** Liga uma conta de provedor a um usuário existente (auditado). */
+  linkIdentity(userId: number, provider: ProviderId, subject: string): Promise<void>;
+  /** Cria o usuário e a ligação na mesma transação. Mesmos conflitos de create. */
+  createWithIdentity(user: NewUser, provider: ProviderId, subject: string): Promise<User>;
 }
 
 export interface SessionStore {
@@ -52,4 +59,29 @@ export interface SessionStore {
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
   verify(password: string, hash: string): Promise<boolean>;
+}
+
+/** Quem o provedor diz que a pessoa é. Nenhum token do provedor sai do adaptador. */
+export interface ExternalIdentity {
+  provider: ProviderId;
+  /** Id estável da conta no provedor (sub do OpenID Connect; id numérico no GitHub). */
+  subject: string;
+  email: string | null;
+  /** O provedor garante que a pessoa controla o e-mail. */
+  emailVerified: boolean;
+  name: string | null;
+}
+
+export interface AuthorizationRequest {
+  state: string;
+  nonce: string;
+  /** S256 do code_verifier (PKCE, RFC 7636). */
+  codeChallenge: string;
+}
+
+export interface IdentityProvider {
+  readonly id: ProviderId;
+  authorizationUrl(request: AuthorizationRequest): string;
+  /** Troca o código pela identidade. signal limita o tempo total (ADR 0017). */
+  identify(code: string, codeVerifier: string, nonce: string, signal: AbortSignal): Promise<ExternalIdentity>;
 }

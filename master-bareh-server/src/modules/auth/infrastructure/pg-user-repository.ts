@@ -5,7 +5,7 @@ import { normalizeEmail, type PersonalDataCipher } from '../../../shared/crypto/
 import { recordAudit } from '../../../shared/db/audit.js';
 import type { Database } from '../../../shared/db/schema.js';
 import type { NewUser, UserChanges, UserCredentials, UserRepository } from '../application/ports.js';
-import { duplicateEmail, duplicateUsername, isEmailLogin, type User } from '../domain/user.js';
+import { duplicateEmail, duplicateUsername, isEmailLogin, type ProviderId, type User } from '../domain/user.js';
 import { toUser, USER_COLUMNS } from './user-row.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -43,28 +43,65 @@ export class PgUserRepository implements UserRepository {
   }
 
   async create(user: NewUser, actor: Actor | null): Promise<User> {
-    const email = normalizeEmail(user.email);
+    try {
+      return await this.db.transaction().execute(trx => this.insertUser(trx, user, actor));
+    } catch (error) {
+      return translateUniqueViolation(error);
+    }
+  }
+
+  async createWithIdentity(user: NewUser, provider: ProviderId, subject: string): Promise<User> {
     try {
       return await this.db.transaction().execute(async trx => {
-        const created = await trx.insertInto('users')
-          .values({
-            username: user.username,
-            name_encrypted: this.cipher.encrypt(user.name, 'users.name'),
-            email_encrypted: this.cipher.encrypt(email, 'users.email'),
-            email_hash: this.cipher.emailIndex(email),
-            password_hash: user.passwordHash,
-            role: user.role,
-            demo: user.demo ?? false
-          })
-          .returning(USER_COLUMNS)
-          .executeTakeFirstOrThrow();
-        // Auditoria sem dados pessoais: o histórico é imutável e não pode guardar e-mail nem nome.
-        await recordAudit(trx, { actor, action: 'create', entity: 'user', entityId: created.id, changes: { username: created.username, role: created.role } });
-        return toUser(created, this.cipher);
+        const created = await this.insertUser(trx, user, null, { provider });
+        await trx.insertInto('user_identities').values({ provider, subject, user_id: created.id }).execute();
+        return created;
       });
     } catch (error) {
       return translateUniqueViolation(error);
     }
+  }
+
+  async findByIdentity(provider: ProviderId, subject: string): Promise<User | null> {
+    const row = await this.db.selectFrom('user_identities')
+      .innerJoin('users', 'users.id', 'user_identities.user_id')
+      .select(USER_COLUMNS)
+      .where('user_identities.provider', '=', provider)
+      .where('user_identities.subject', '=', subject)
+      .executeTakeFirst();
+    return row ? toUser(row, this.cipher) : null;
+  }
+
+  async linkIdentity(userId: number, provider: ProviderId, subject: string): Promise<void> {
+    await this.db.transaction().execute(async trx => {
+      // Dois retornos simultâneos do provedor: a segunda ligação é a mesma, nada a fazer.
+      const linked = await trx.insertInto('user_identities')
+        .values({ provider, subject, user_id: userId })
+        .onConflict(conflict => conflict.columns(['provider', 'subject']).doNothing())
+        .executeTakeFirst();
+      if (Number(linked.numInsertedOrUpdatedRows ?? 0) > 0) {
+        await recordAudit(trx, { actor: null, action: 'update', entity: 'user', entityId: userId, changes: { identityLinked: provider } });
+      }
+    });
+  }
+
+  private async insertUser(trx: Kysely<Database>, user: NewUser, actor: Actor | null, extra: Record<string, unknown> = {}): Promise<User> {
+    const email = normalizeEmail(user.email);
+    const created = await trx.insertInto('users')
+      .values({
+        username: user.username,
+        name_encrypted: this.cipher.encrypt(user.name, 'users.name'),
+        email_encrypted: this.cipher.encrypt(email, 'users.email'),
+        email_hash: this.cipher.emailIndex(email),
+        password_hash: user.passwordHash,
+        role: user.role,
+        demo: user.demo ?? false
+      })
+      .returning(USER_COLUMNS)
+      .executeTakeFirstOrThrow();
+    // Auditoria sem dados pessoais: o histórico é imutável e não pode guardar e-mail nem nome.
+    await recordAudit(trx, { actor, action: 'create', entity: 'user', entityId: created.id, changes: { username: created.username, role: created.role, ...extra } });
+    return toUser(created, this.cipher);
   }
 
   async update(id: number, changes: UserChanges, actor: Actor | null): Promise<User | null> {

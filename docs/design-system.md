@@ -48,9 +48,9 @@ O cabeçalho da lista (`.mb-hero`) une os três num gradiente marinho, índigo e
 | Texto secundário / fundo (escuro) | 7,34 | 4,5 |
 | Índigo / fundo (link, escuro) | 9,45 | 4,5 |
 | Estrela âmbar / fundo (escuro) | 10,63 | 3,0 (gráfico) |
-| Aviso âmbar (.mb-text-warning) / superfície (claro) | 7,09 | 4,5 |
+| Aviso âmbar (`.mb-text-warning`) / superfície (claro) | 7,09 | 4,5 |
 | Aviso âmbar / superfície (escuro) | 14,20 | 4,5 |
-| Verde-petróleo (.mb-text-success) / superfície (claro) | 5,47 | 4,5 |
+| Verde-petróleo (`.mb-text-success`) / superfície (claro) | 5,47 | 4,5 |
 
 Toda cor nova entra com o cálculo de contraste nesta tabela.
 
@@ -79,6 +79,11 @@ Espaçamento: escala do Bootstrap (`.p-*`, `.m-*`, `.gap-*`), sem valores avulso
 | Paginação | até 5 números + Anterior e Próxima | atual, desabilitado | `nav aria-label`; `aria-current="page"` |
 | Navegação | marca + links + usuário | link ativo sublinhado | `aria-label="Navegação principal"`; menu recolhível com `aria-expanded` |
 | Aviso | sucesso, erro, atenção | | `role="alert"` para erro; `aria-live="polite"` para sucesso |
+| Painel de entrada (`.mb-auth` + `.mb-auth-panel`) | entrar, criar conta | | Um `h1` por tela; campos `form-control-lg`; até 28 rem de largura, ocupa a tela toda no celular |
+| Botão de provedor (`.mb-provider-button`) | Google, Microsoft, GitHub | hover, foco visível | Link comum (`<a href>`), texto "Continuar com ..." com o serviço conhecido entre parênteses (Gmail, Outlook); ícone da marca com `aria-hidden`; mesmo estilo neutro para todos, sem cor nova |
+| Separador "ou" (`.mb-auth-divider`) | | | `role="presentation"`; a alternativa (demonstração, provedores) tem texto próprio |
+| Mostrar senha (`.mb-password-toggle`) | | mostrando, oculta | Texto visível ("Mostrar"/"Ocultar") além do ícone; `aria-pressed` e `aria-controls`; alvo de 44 px (WCAG 2.5.8) |
+| Ajuda do campo | dica, aviso (`.mb-text-warning`), ok (`.mb-text-success`) | | Ligada por `aria-describedby`; mudanças em `aria-live="polite"` (Caps Lock, caracteres que faltam) |
 
 ## Padrões
 

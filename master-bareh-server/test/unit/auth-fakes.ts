@@ -6,7 +6,7 @@ import type {
   UserCredentials,
   UserRepository
 } from '../../src/modules/auth/application/ports.js';
-import { duplicateEmail, duplicateUsername, isEmailLogin, type User } from '../../src/modules/auth/domain/user.js';
+import { duplicateEmail, duplicateUsername, isEmailLogin, type ProviderId, type User } from '../../src/modules/auth/domain/user.js';
 
 // Dublês em memória das portas de autenticação: testam as regras sem banco nem scrypt.
 
@@ -18,6 +18,7 @@ const toUser = ({ id, username, name, email, role, active, demo }: StoredUser): 
 
 export class InMemoryUsers implements UserRepository {
   users: StoredUser[] = [];
+  identities = new Map<string, number>();
 
   constructor(private readonly now: () => Date) {}
 
@@ -68,6 +69,21 @@ export class InMemoryUsers implements UserRepository {
     const user = this.users.find(item => item.id === id)!;
     user.failedAttempts = 0;
     user.lockedUntil = null;
+  }
+
+  async findByIdentity(provider: ProviderId, subject: string) {
+    const id = this.identities.get(`${provider}:${subject}`);
+    return id === undefined ? null : this.findById(id);
+  }
+
+  async linkIdentity(userId: number, provider: ProviderId, subject: string) {
+    this.identities.set(`${provider}:${subject}`, userId);
+  }
+
+  async createWithIdentity(user: NewUser, provider: ProviderId, subject: string) {
+    const created = await this.create(user);
+    await this.linkIdentity(created.id, provider, subject);
+    return created;
   }
 }
 

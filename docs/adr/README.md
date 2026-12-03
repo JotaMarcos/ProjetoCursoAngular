@@ -23,3 +23,4 @@
 | [0019](0019-perfil-aluno-cadastro-proprio-e-login-por-usuario.md) | Perfil aluno, cadastro próprio e login por nome de usuário ou e-mail | proposta | substitui 0005 |
 | [0020](0020-dados-pessoais-cifrados-na-aplicacao.md) | Dados pessoais cifrados na aplicação, com índice cego para o e-mail | proposta | |
 | [0021](0021-conta-de-demonstracao-do-aluno.md) | Conta de demonstração do aluno, só fora da produção | proposta | |
+| [0022](0022-login-com-google-microsoft-e-github.md) | Login com Google, Microsoft e GitHub (OAuth 2.0 com PKCE) | proposta | |

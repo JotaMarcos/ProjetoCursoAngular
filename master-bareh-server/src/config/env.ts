@@ -29,7 +29,25 @@ const demoEnvSchema = z.object({
   DEMO_STUDENT_USERNAME: username.default('aluno-master-bareh')
 });
 
-const apiEnvSchema = databaseEnvSchema.extend(personalDataEnvSchema.shape).extend(demoEnvSchema.shape).extend({
+// Vazio conta como ausente: o Render e o Compose entregam "" para variável não preenchida.
+const optionalText = z.string().trim().transform(value => value || undefined).optional();
+
+// Login com provedores (ADR 0022). Cada provedor liga quando tem os dois valores; PUBLIC_URL monta
+// o endereço de retorno registrado no provedor: <PUBLIC_URL>/api/auth/oauth/<provedor>/callback.
+const oauthEnvSchema = z.object({
+  PUBLIC_URL: z.url().refine(url => /^https?:\/\/[^/]+$/.test(url), 'use só esquema e domínio, sem barra no fim (ex.: https://master-bareh.netlify.app)').optional()
+    .or(z.literal('').transform(() => undefined)),
+  GOOGLE_CLIENT_ID: optionalText,
+  GOOGLE_CLIENT_SECRET: optionalText,
+  MICROSOFT_CLIENT_ID: optionalText,
+  MICROSOFT_CLIENT_SECRET: optionalText,
+  // "consumers": só contas pessoais (Outlook.com, Hotmail), com e-mail verificado.
+  MICROSOFT_TENANT: z.string().regex(/^(consumers|organizations|common|[0-9a-f-]{36})$/).default('consumers'),
+  GITHUB_CLIENT_ID: optionalText,
+  GITHUB_CLIENT_SECRET: optionalText
+});
+
+const apiEnvSchema = databaseEnvSchema.extend(personalDataEnvSchema.shape).extend(demoEnvSchema.shape).extend(oauthEnvSchema.shape).extend({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // Padrão só local; no container, HOST=0.0.0.0 atrás do Nginx.
   HOST: z.string().min(1).default('127.0.0.1'),
@@ -49,6 +67,17 @@ const apiEnvSchema = databaseEnvSchema.extend(personalDataEnvSchema.shape).exten
   // Necessário quando um proxy em outro domínio repassa /api (ex.: Netlify -> Render; ADR 0018).
   ALLOWED_ORIGINS: z.string().default('').transform(value => value.split(',').map(host => host.trim().toLowerCase()).filter(Boolean))
     .pipe(z.array(z.string().regex(/^[a-z0-9.-]+$/, 'use só o domínio, sem https:// nem porta (ex.: master-bareh.netlify.app)')))
+}).superRefine((env, context) => {
+  for (const provider of ['GOOGLE', 'MICROSOFT', 'GITHUB'] as const) {
+    const id = env[`${provider}_CLIENT_ID`];
+    const secret = env[`${provider}_CLIENT_SECRET`];
+    if (Boolean(id) !== Boolean(secret)) {
+      context.addIssue({ code: 'custom', path: [`${provider}_CLIENT_SECRET`], message: `defina ${provider}_CLIENT_ID e ${provider}_CLIENT_SECRET juntos` });
+    }
+    if (id && !env.PUBLIC_URL) {
+      context.addIssue({ code: 'custom', path: ['PUBLIC_URL'], message: 'obrigatória quando há provedor de login configurado' });
+    }
+  }
 }).transform(env => ({ ...env, COOKIE_SECURE: (env.COOKIE_SECURE ?? String(env.NODE_ENV === 'production')) === 'true' }));
 
 // Primeiro administrador, criado pelo setup só se ainda não existir; opcional.

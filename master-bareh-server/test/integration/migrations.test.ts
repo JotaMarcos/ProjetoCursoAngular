@@ -17,7 +17,7 @@ const tables = async () => (await sql<{ table_name: string }>`
 `.execute(testDb.db)).rows.map(row => row.table_name);
 
 test('aplica todas as migrations e carrega os 5 cursos iniciais', async () => {
-  expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'users']);
+  expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'user_identities', 'users']);
   const { count } = await testDb.db.selectFrom('courses').select(eb => eb.fn.countAll<number>().as('count')).executeTakeFirstOrThrow();
   expect(Number(count)).toBe(5);
 });
@@ -33,7 +33,7 @@ test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', asyn
   expect(functions.rows).toEqual([]);
 
   assertMigrationSucceeded(await migrator.migrateToLatest());
-  expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'users']);
+  expect(await tables()).toEqual(['audit_log', 'courses', 'sessions', 'user_identities', 'users']);
 });
 
 test('a busca de cursos usa o índice GIN do vetor de busca', async () => {

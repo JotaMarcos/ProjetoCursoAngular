@@ -67,7 +67,7 @@ describe('AuthService', () => {
     let result: unknown;
     auth.options().subscribe(options => result = options);
     http.expectOne('/api/auth/options').flush(null, { status: 503, statusText: 'Indisponível' });
-    expect(result).toEqual({ registration: true, demo: false });
+    expect(result).toEqual({ registration: true, demo: false, providers: [] });
   });
 
   it('logout limpa o usuário mesmo se a API falhar', () => {

@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 
 import { safeReturnUrl } from './auth.guard';
 import { AuthService } from './auth.service';
-import { AuthOptions, User } from './user';
+import { AuthOptions, externalLoginMessage, User } from './user';
 
 /** Mensagem para quem não é da área: diz o que houve e o que fazer. */
 export function authErrorMessage(error: HttpErrorResponse, fallback: string): string {
@@ -27,13 +27,16 @@ export class LoginComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly options$: Observable<AuthOptions> = this.auth.options();
+  /** Para onde voltar; os botões dos provedores levam junto. */
+  readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   login = '';
   password = '';
   showPassword = false;
   capsLock = false;
   submitting = false;
-  errorMessage = '';
+  /** Volta de um provedor com falha: /login?erro=<motivo>. */
+  errorMessage = externalLoginMessage(this.route.snapshot.queryParamMap.get('erro'));
 
   submit(): void {
     this.run(this.auth.login(this.login, this.password), 'Não foi possível entrar. Confira os dados e tente de novo.');
