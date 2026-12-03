@@ -25,6 +25,12 @@ const ADMIN_MESSAGES = {
   'username-updated': 'Administrador inicial já existe; nome de usuário atualizado (senha mantida)'
 } as const;
 
+const DEMO_MESSAGES = {
+  created: 'Conta de demonstração criada',
+  unchanged: 'Conta de demonstração já existe; nada alterado',
+  'password-updated': 'Conta de demonstração com a senha de DEMO_STUDENT_PASSWORD'
+} as const;
+
 try {
   const admin = loadAdminEnv();
   const personalData = loadPersonalDataEnv();
@@ -56,12 +62,15 @@ try {
     } else if (resetAdmin) {
       throw new Error('reset-admin exige ADMIN_EMAIL e ADMIN_PASSWORD.');
     }
-    if (admin.DEMO_ACCOUNTS === 'on' && !admin.DEMO_STUDENT_PASSWORD) {
-      logger.warn('DEMO_ACCOUNTS=on sem DEMO_STUDENT_PASSWORD: conta de demonstração não criada');
-    }
-    if (admin.DEMO_ACCOUNTS === 'on' && admin.DEMO_STUDENT_PASSWORD) {
-      const status = await users.ensureDemoStudent({ username: admin.DEMO_STUDENT_USERNAME, password: admin.DEMO_STUDENT_PASSWORD });
-      logger.info({ username: admin.DEMO_STUDENT_USERNAME }, status === 'created' ? 'Conta de demonstração criada' : 'Conta de demonstração já existe');
+    if (admin.DEMO_ACCOUNTS === 'on') {
+      const username = admin.DEMO_STUDENT_USERNAME;
+      const status = await users.ensureDemoStudent({ username, password: admin.DEMO_STUDENT_PASSWORD });
+      if (status === 'taken') {
+        // Não derruba o deploy: a API sobe, só o botão da demo responde "não disponível".
+        logger.error({ username }, 'Nome de usuário da conta de demonstração já pertence a uma conta comum; troque DEMO_STUDENT_USERNAME');
+      } else {
+        logger.info({ username, passwordFromEnv: Boolean(admin.DEMO_STUDENT_PASSWORD) }, DEMO_MESSAGES[status]);
+      }
     }
   }
 } catch (error) {

@@ -26,3 +26,4 @@
 | [0022](0022-login-com-google-microsoft-e-github.md) | Login com Google, Microsoft e GitHub (OAuth 2.0 com PKCE) | aceita | |
 | [0023](0023-vitrine-de-cursos-e-matricula-gratuita.md) | Vitrine de cursos com categorias e matrícula gratuita no módulo de cursos | aceita | |
 | [0024](0024-paineis-do-administrador-e-do-aluno.md) | Painéis do administrador e do aluno, com gráficos próprios em HTML e SVG | aceita | |
+| [0025](0025-conta-de-demonstracao-sempre-disponivel.md) | Conta de demonstração sempre disponível quando ligada | proposta | complementa 0021 |
