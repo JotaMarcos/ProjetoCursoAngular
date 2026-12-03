@@ -98,7 +98,9 @@ export function durationLabel(minutes: number | null): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
-export function studentsLabel(students: number): string {
+export function studentsLabel(value: number | null | undefined): string {
+  // Tolerante a resposta sem o campo (API de versão anterior durante um deploy).
+  const students = Number(value) || 0;
   if (students === 0) {
     return 'Seja o primeiro aluno';
   }

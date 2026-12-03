@@ -1,0 +1,126 @@
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <p class="mb-eyebrow-muted mb-1">Administração</p>
+    <h1 class="h3 mb-0">Painel do administrador</h1>
+  </div>
+  <!-- Filtro único, acima de todos os gráficos: o período vale para a página inteira. -->
+  <div class="btn-group" role="group" aria-label="Período do painel">
+    @for (option of periods; track option) {
+      <button type="button" class="btn" [class.btn-primary]="period === option" [class.btn-outline-primary]="period !== option"
+        [attr.aria-pressed]="period === option" (click)="load(option)">
+        {{ option }} dias
+      </button>
+    }
+  </div>
+</div>
+
+@if (loadError) {
+  <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+    <span class="me-auto">{{ loadError }}</span>
+    <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="load(period)">Tentar de novo</button>
+  </div>
+}
+
+<p class="visually-hidden" role="status">{{ loading ? 'Carregando o painel...' : data ? 'Painel dos últimos ' + period + ' dias carregado.' : '' }}</p>
+
+@if (data) {
+  <div [attr.aria-busy]="loading" [class.opacity-50]="loading">
+    <section aria-labelledby="indicadores" class="mb-4">
+      <h2 id="indicadores" class="visually-hidden">Indicadores</h2>
+      <ul class="list-unstyled row row-cols-2 row-cols-lg-4 g-3 mb-0">
+        <li class="col">
+          <div class="mb-stat">
+            <span class="mb-stat-label">Alunos</span>
+            <span class="mb-stat-value">{{ data.totals.students | number }}</span>
+            <span class="mb-stat-note">+{{ data.inPeriod.newStudents | number }} em {{ period }} dias</span>
+          </div>
+        </li>
+        <li class="col">
+          <div class="mb-stat">
+            <span class="mb-stat-label">Matrículas</span>
+            <span class="mb-stat-value">{{ data.totals.enrollments | number }}</span>
+            <span class="mb-stat-note">+{{ data.inPeriod.newEnrollments | number }} em {{ period }} dias</span>
+          </div>
+        </li>
+        <li class="col">
+          <div class="mb-stat">
+            <span class="mb-stat-label">Taxa de conclusão</span>
+            <span class="mb-stat-value">{{ data.totals.completionRate | number: '1.0-1' }}%</span>
+            <span class="mb-stat-note">{{ data.totals.completions | number }} {{ data.totals.completions === 1 ? 'concluída' : 'concluídas' }} no total</span>
+          </div>
+        </li>
+        <li class="col">
+          <div class="mb-stat">
+            <span class="mb-stat-label">Cursos no catálogo</span>
+            <span class="mb-stat-value">{{ data.totals.courses | number }}</span>
+            <span class="mb-stat-note">{{ data.totals.staff }} na equipe</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="evolucao">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h2 id="evolucao" class="h5 mb-0">{{ seriesLabel(series) }} por dia</h2>
+          <div class="btn-group btn-group-sm" role="group" aria-label="O que mostrar no gráfico">
+            @for (option of allSeries; track option) {
+              <button type="button" class="btn" [class.btn-secondary]="series === option" [class.btn-outline-secondary]="series !== option"
+                [attr.aria-pressed]="series === option" (click)="series = option">
+                {{ seriesLabel(option) }}
+              </button>
+            }
+          </div>
+        </div>
+        <app-column-chart [points]="points" [unit]="seriesUnit(series)"
+          [label]="seriesLabel(series) + ' por dia nos últimos ' + period + ' dias'" />
+      </div>
+    </section>
+
+    <div class="row g-4 mb-4">
+      <section class="col-lg-6" aria-labelledby="por-categoria">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 id="por-categoria" class="h5">Matrículas por categoria</h2>
+            <app-bar-list [items]="categoryBars" label="Matrículas por categoria" unit="matrículas"
+              empty="Nenhuma matrícula ainda." />
+          </div>
+        </div>
+      </section>
+      <section class="col-lg-6" aria-labelledby="mais-procurados">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 id="mais-procurados" class="h5">Cursos mais procurados</h2>
+            <app-bar-list [items]="courseBars" label="Cursos mais procurados, por alunos" unit="alunos"
+              empty="Nenhuma matrícula ainda." />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="atividade">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h2 id="atividade" class="h5 mb-0">Atividade recente da equipe</h2>
+          <a routerLink="/users" class="small">Gerenciar usuários</a>
+        </div>
+        @if (data.recentActivity.length) {
+          <ul class="list-unstyled mb-0 d-grid gap-2">
+            @for (entry of data.recentActivity; track $index) {
+              <li class="d-flex gap-2 align-items-baseline">
+                <span class="fa-solid fa-fw text-body-secondary" aria-hidden="true"
+                  [class.fa-plus]="entry.action === 'create'" [class.fa-pen]="entry.action === 'update'" [class.fa-trash]="entry.action === 'delete'"></span>
+                <span class="flex-grow-1">{{ activityText(entry) }}</span>
+                <time class="small text-body-secondary text-nowrap" [attr.datetime]="entry.at">{{ entry.at | date: 'dd/MM HH:mm' }}</time>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-body-secondary small mb-0">Nenhuma alteração registrada.</p>
+        }
+      </div>
+    </section>
+  </div>
+} @else if (loading) {
+  <p class="text-body-secondary">Carregando o painel...</p>
+}
