@@ -76,6 +76,31 @@ describe('LoginComponent', () => {
     expect(fixture.componentInstance.password).toBe('');
   });
 
+  it('falha no login ou na demo não marca os campos como esquecidos; o login digitado fica', async () => {
+    const { fixture, http, element } = setup(null);
+    await fixture.whenStable();
+    const form = element.querySelector('form')!;
+    Object.assign(fixture.componentInstance, { login: 'editora', password: 'errada' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    form.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/auth/login').flush({ error: 'Usuário, e-mail ou senha inválidos.' }, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.is-invalid').length).toBe(0);
+    expect(fixture.componentInstance.login).toBe('editora');
+
+    element.querySelector<HTMLInputElement>('#login')!.dispatchEvent(new Event('blur'));
+    fixture.componentInstance.tryDemo();
+    http.expectOne('/api/auth/demo').flush({ error: 'A conta de demonstração não está disponível.' }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.is-invalid').length).toBe(0);
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('demonstração não está disponível');
+  });
+
   it('botão de demonstração entra como aluno sem senha', () => {
     const { element, http, navigate } = setup(null);
     const demo = Array.from(element.querySelectorAll('button')).find(button => button.textContent!.includes('Experimentar como aluno'))!;
