@@ -4,13 +4,15 @@ import { rateLimit } from 'express-rate-limit';
 import { parse } from '../../../shared/http/validation.js';
 import type { AuthService, NewSession } from '../application/auth-service.js';
 import type { UserService } from '../application/user-service.js';
-import { authenticationRequired } from '../domain/user.js';
+import { authenticationRequired, type ProviderId } from '../domain/user.js';
 import { loginSchema, registrationSchema } from './auth-schemas.js';
 import { clearSessionCookie, readCookie, setSessionCookie, type SessionCookie } from './session.js';
 
 export interface AuthRouteOptions {
   /** DEMO_ACCOUNTS=on: a tela de login mostra o botão "Experimentar como aluno" (ADR 0021). */
   demoEnabled: boolean;
+  /** Provedores configurados: só esses botões aparecem (ADR 0022). */
+  providers: ProviderId[];
 }
 
 export function authRoutes(auth: AuthService, users: UserService, cookie: SessionCookie, options: AuthRouteOptions): Router {
@@ -41,7 +43,7 @@ export function authRoutes(auth: AuthService, users: UserService, cookie: Sessio
 
   /** O que a tela de login oferece; nada de segredo aqui. */
   router.get('/options', (_request, response) => {
-    response.json({ registration: true, demo: options.demoEnabled });
+    response.json({ registration: true, demo: options.demoEnabled, providers: options.providers });
   });
 
   router.post('/login', loginLimiter, async (request, response) => {

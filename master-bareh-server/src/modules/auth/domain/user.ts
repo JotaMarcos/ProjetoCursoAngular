@@ -68,3 +68,28 @@ export const cannotChangeOwnAccess = () =>
 export const demoAccountIsFixed = () =>
   new DomainError('conflict', 'A conta de demonstração não pode mudar de perfil nem de senha.');
 export const demoUnavailable = () => new DomainError('not_found', 'A conta de demonstração não está disponível.');
+
+/** Provedores de login externo (ADR 0022). */
+export const PROVIDERS = ['google', 'microsoft', 'github'] as const;
+export type ProviderId = typeof PROVIDERS[number];
+
+/**
+ * Motivos de falha do login externo. A rota de retorno do provedor não responde JSON:
+ * redireciona para a tela de entrada com o código, e a tela mostra a mensagem.
+ */
+export const EXTERNAL_LOGIN_FAILURES = [
+  'cancelado',            // a pessoa recusou ou fechou a tela do provedor
+  'expirado',             // state ausente, diferente ou vencido (também barra CSRF no login)
+  'provedor-indisponivel',
+  'email-nao-verificado',
+  'conta-da-equipe',      // e-mail de admin ou editor: entra só com senha
+  'conta-desativada'
+] as const;
+export type ExternalLoginFailure = typeof EXTERNAL_LOGIN_FAILURES[number];
+
+export class ExternalLoginError extends Error {
+  constructor(readonly code: ExternalLoginFailure, cause?: unknown) {
+    super(`Login externo falhou: ${code}`, { cause });
+    this.name = 'ExternalLoginError';
+  }
+}

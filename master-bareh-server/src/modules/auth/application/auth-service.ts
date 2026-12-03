@@ -50,6 +50,7 @@ export class AuthService {
   async login(login: string, password: string): Promise<NewSession> {
     const credentials = await this.users.findCredentials(login);
     // Sempre calcula um hash, mesmo sem usuário: o tempo de resposta não revela se a conta existe.
+    // Conta sem senha (criada por provedor externo) também passa pelo hash fictício e falha.
     const passwordMatches = await this.hasher.verify(password, credentials?.passwordHash ?? await this.getDummyHash());
     if (!credentials) {
       throw invalidCredentials();
@@ -60,7 +61,7 @@ export class AuthService {
     if (!credentials.active || locked) {
       throw invalidCredentials();
     }
-    if (!passwordMatches) {
+    if (!passwordMatches || credentials.passwordHash === null) {
       await this.users.registerFailedLogin(credentials.id, this.policy.maxFailedAttempts, this.policy.lockMinutes);
       throw invalidCredentials();
     }
@@ -85,7 +86,7 @@ export class AuthService {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = this.expiresFrom(now);
     await this.sessions.create(hashToken(token), user.id, expiresAt);
-    return { token, user, expiresAt };
+    return { token, user: toUser(user), expiresAt };
   }
 
   /** Valida o token do cookie; renova o prazo se a sessão estiver ativa. */

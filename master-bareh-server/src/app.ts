@@ -8,10 +8,12 @@ import { pinoHttp } from 'pino-http';
 
 import type { ApiEnv } from './config/env.js';
 import { AuthService } from './modules/auth/application/auth-service.js';
-import type { PasswordHasher } from './modules/auth/application/ports.js';
+import { ExternalLoginService } from './modules/auth/application/external-login-service.js';
+import type { IdentityProvider, PasswordHasher } from './modules/auth/application/ports.js';
 import { UserService } from './modules/auth/application/user-service.js';
 import { permissions } from './modules/auth/domain/user.js';
 import { authRoutes } from './modules/auth/http/auth-routes.js';
+import { oauthRoutes } from './modules/auth/http/oauth-routes.js';
 import { actorOf, requireUser, sameOriginOnly, sessionCookie, sessionMiddleware } from './modules/auth/http/session.js';
 import { userRoutes } from './modules/auth/http/user-routes.js';
 import { PgSessionStore } from './modules/auth/infrastructure/pg-session-store.js';
@@ -36,12 +38,14 @@ export interface AppDependencies {
   imageFinder: ImageFinder;
   /** Os testes injetam parâmetros mais leves; em produção, os da OWASP. */
   passwordHasher?: PasswordHasher;
+  /** Google, Microsoft e GitHub configurados (ADR 0022); vazio desliga o login externo. */
+  identityProviders?: IdentityProvider[];
 }
 
 const REQUEST_ID = /^[\w-]{1,64}$/;
 
 /** Monta a aplicação com as dependências injetadas (composição raiz; os testes trocam os adaptadores). */
-export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher = new ScryptPasswordHasher() }: AppDependencies): Express {
+export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher = new ScryptPasswordHasher(), identityProviders = [] }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -86,10 +90,12 @@ export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher
     demoUsername: demoEnabled ? env.DEMO_STUDENT_USERNAME : null
   });
   const userService = new UserService(users, sessions, passwordHasher);
+  const external = new ExternalLoginService(identityProviders, users);
   const cookie = sessionCookie(env.COOKIE_SECURE);
   app.use(sessionMiddleware(auth, cookie));
 
-  app.use('/api/auth', authRoutes(auth, userService, cookie, { demoEnabled }));
+  app.use('/api/auth/oauth', oauthRoutes(external, auth, cookie, env.COOKIE_SECURE));
+  app.use('/api/auth', authRoutes(auth, userService, cookie, { demoEnabled, providers: external.enabled() }));
   app.use('/api/users', userRoutes(userService));
   app.use('/api/courses', courseRoutes({
     service: new CourseService(new PgCourseRepository(db), imageFinder),

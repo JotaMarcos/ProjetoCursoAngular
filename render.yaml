@@ -56,6 +56,23 @@ services:
         value: aluno-master-bareh
       - key: DEMO_STUDENT_PASSWORD
         sync: false
+      # Login com provedores (ADR 0022). Endereço público do site: o retorno registrado em cada
+      # provedor é <PUBLIC_URL>/api/auth/oauth/<google|microsoft|github>/callback (docs/login-social.md).
+      - key: PUBLIC_URL
+        value: https://master-bareh.netlify.app
+      # Cada provedor liga quando ID e segredo estão preenchidos; vazio deixa o botão escondido.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
 
 databases:
   - name: master-bareh-db

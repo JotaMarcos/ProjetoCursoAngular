@@ -77,6 +77,15 @@ services:
       PERSONAL_DATA_SECRET: ${PERSONAL_DATA_SECRET:?defina PERSONAL_DATA_SECRET no .env}
       DEMO_ACCOUNTS: ${DEMO_ACCOUNTS:-off}
       DEMO_STUDENT_USERNAME: ${DEMO_STUDENT_USERNAME:-aluno-master-bareh}
+      # Login com Google, Microsoft e GitHub (ADR 0022): cada provedor liga com ID e segredo.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT: ${MICROSOFT_TENANT:-consumers}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

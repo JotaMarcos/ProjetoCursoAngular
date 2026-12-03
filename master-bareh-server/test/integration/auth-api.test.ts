@@ -243,7 +243,7 @@ describe('cadastro do aluno', () => {
 
 describe('conta de demonstração', () => {
   test('GET /auth/options informa que a demo está ligada', async () => {
-    expect(await (await call('GET', '/auth/options')).json()).toEqual({ registration: true, demo: true });
+    expect(await (await call('GET', '/auth/options')).json()).toEqual({ registration: true, demo: true, providers: [] });
   });
 
   test('POST /auth/demo entra como aluno demo; sem a conta, 404', async () => {
