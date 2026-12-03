@@ -2,7 +2,7 @@ import { sql, type Kysely } from 'kysely';
 
 import type { Database } from '../../../shared/db/schema.js';
 import type { EnrollmentRepository } from '../application/ports.js';
-import { courseNotFound } from '../domain/course.js';
+import { courseNotFound, type Course } from '../domain/course.js';
 import { isCompleted, type Enrollment } from '../domain/enrollment.js';
 import { selectCourses, toCourse } from './course-row.js';
 
@@ -55,6 +55,26 @@ export class PgEnrollmentRepository implements EnrollmentRepository {
       .where('course_id', '=', courseId)
       .executeTakeFirst();
     return Number(result.numDeletedRows) > 0;
+  }
+
+  async recommend(userId: number, limit: number): Promise<Course[]> {
+    const rows = await selectCourses(this.db)
+      .where(eb => eb.not(eb.exists(
+        eb.selectFrom('enrollments as mine').select('mine.course_id')
+          .whereRef('mine.course_id', '=', 'courses.id').where('mine.user_id', '=', userId)
+      )))
+      // true quando o curso é de uma categoria que a pessoa já cursa: vem antes dos demais.
+      // coalesce: sem categoria, o IN dá NULL, e NULL viria primeiro na ordem decrescente.
+      .orderBy(sql`coalesce(courses.category_id IN (
+        SELECT c.category_id FROM enrollments e JOIN courses c ON c.id = e.course_id
+        WHERE e.user_id = ${userId} AND c.category_id IS NOT NULL
+      ), false)`, 'desc')
+      .orderBy('students', 'desc')
+      .orderBy('courses.rating', 'desc')
+      .orderBy('courses.id')
+      .limit(limit)
+      .execute();
+    return rows.map(toCourse);
   }
 
   private select(userId: number) {

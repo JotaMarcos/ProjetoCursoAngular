@@ -77,6 +77,11 @@ export function enrollmentRoutes({ service, canEnroll, actorOf }: EnrollmentRout
     response.json(await service.mine(actorOf(request, response)));
   });
 
+  /** Painel do aluno: números, "continue de onde parou" e recomendações. */
+  router.get('/summary', async (request, response) => {
+    response.json(await service.summary(actorOf(request, response)));
+  });
+
   // PUT: matricular é idempotente; repetir não cria outra matrícula.
   router.put('/:courseId', async (request, response) => {
     const courseId = parse(idParamSchema, request.params.courseId);

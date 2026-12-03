@@ -1,5 +1,5 @@
 import type { Actor } from '../../../shared/actor.js';
-import { notEnrolled, type Enrollment } from '../domain/enrollment.js';
+import { notEnrolled, RECOMMENDATIONS, summarize, type Enrollment, type LearningSummary } from '../domain/enrollment.js';
 import type { EnrollmentRepository } from './ports.js';
 
 /**
@@ -12,6 +12,14 @@ export class EnrollmentService {
 
   mine(actor: Actor): Promise<Enrollment[]> {
     return this.enrollments.listForUser(actor.userId);
+  }
+
+  async summary(actor: Actor): Promise<LearningSummary> {
+    const [enrollments, recommendations] = await Promise.all([
+      this.enrollments.listForUser(actor.userId),
+      this.enrollments.recommend(actor.userId, RECOMMENDATIONS)
+    ]);
+    return summarize(enrollments, recommendations);
   }
 
   /** Idempotente: matricular de novo devolve a matrícula existente. */

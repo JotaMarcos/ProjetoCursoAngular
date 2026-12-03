@@ -38,6 +38,11 @@ export interface EnrollmentRepository {
   updateProgress(userId: number, courseId: number, progress: number): Promise<Enrollment | null>;
   /** false se não havia matrícula. */
   cancel(userId: number, courseId: number): Promise<boolean>;
+  /**
+   * Cursos em que a pessoa ainda não está matriculada: primeiro das categorias que ela já cursa,
+   * depois os mais populares.
+   */
+  recommend(userId: number, limit: number): Promise<Course[]>;
 }
 
 export interface ImageFinder {

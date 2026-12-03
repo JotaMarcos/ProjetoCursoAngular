@@ -56,6 +56,9 @@ try {
     } else if (resetAdmin) {
       throw new Error('reset-admin exige ADMIN_EMAIL e ADMIN_PASSWORD.');
     }
+    if (admin.DEMO_ACCOUNTS === 'on' && !admin.DEMO_STUDENT_PASSWORD) {
+      logger.warn('DEMO_ACCOUNTS=on sem DEMO_STUDENT_PASSWORD: conta de demonstração não criada');
+    }
     if (admin.DEMO_ACCOUNTS === 'on' && admin.DEMO_STUDENT_PASSWORD) {
       const status = await users.ensureDemoStudent({ username: admin.DEMO_STUDENT_USERNAME, password: admin.DEMO_STUDENT_PASSWORD });
       logger.info({ username: admin.DEMO_STUDENT_USERNAME }, status === 'created' ? 'Conta de demonstração criada' : 'Conta de demonstração já existe');

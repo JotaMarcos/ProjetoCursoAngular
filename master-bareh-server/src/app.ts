@@ -26,6 +26,9 @@ import { categoryRoutes, courseRoutes, enrollmentRoutes } from './modules/course
 import { PgCourseRepository } from './modules/courses/infrastructure/pg-course-repository.js';
 import { PgEnrollmentRepository } from './modules/courses/infrastructure/pg-enrollment-repository.js';
 import { healthRoutes } from './modules/health/health-routes.js';
+import { ReportService } from './modules/reports/application/report-service.js';
+import { reportRoutes } from './modules/reports/http/report-routes.js';
+import { PgReportRepository } from './modules/reports/infrastructure/pg-report-repository.js';
 import type { PersonalDataCipher } from './shared/crypto/personal-data-cipher.js';
 import type { Database } from './shared/db/schema.js';
 import { errorHandler, notFoundHandler } from './shared/http/error-handler.js';
@@ -105,6 +108,10 @@ export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher
     service: new EnrollmentService(new PgEnrollmentRepository(db)),
     canEnroll: requireUser(),
     actorOf
+  }));
+  app.use('/api/dashboard', reportRoutes({
+    service: new ReportService(new PgReportRepository(db)),
+    canView: requireUser(permissions.manageUsers)
   }));
   app.use('/api/courses', courseRoutes({
     service: courseService,
