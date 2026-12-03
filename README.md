@@ -438,9 +438,11 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 
 ## 🧪 Testes
 
+🧭 Comandos do dia a dia, arquitetura e armadilhas conhecidas: **[Guia de desenvolvimento](docs/desenvolvimento.md)**.
+
 ```bash
-npm test -- --watch=false   # Frontend: 48 testes (Vitest + jsdom)
-npm run test:server         # API: 56 unitários + 42 de integração (PostgreSQL via Testcontainers)
+npm test -- --watch=false   # Frontend: 112 testes (Vitest + jsdom)
+npm run test:server         # API: 140 unitários + 93 de integração (PostgreSQL via Testcontainers)
 npm run arch                 # API: dependências entre camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # 38 verificações na API em execução, com login (Git Bash, Linux ou macOS)
 
@@ -454,9 +456,9 @@ API_URL=https://localhost/api/courses INSECURE=1 bash scripts/smoke-test.sh
 
 | Suíte | O que cobre |
 |---|---|
-| **Frontend** | `AppComponent` com o `AppModule` real · `CourseService` · lista por perfil (visitante, editor, admin; confirmação antes de excluir) · formulário · navbar por perfil e logout · `AuthService` · guards e `returnUrl` seguro · interceptor (401 leva ao login, 403 não desloga) · tela de login · tela de usuários · `StarComponent` · `ReplacePipe` |
-| **API, unitários** | Schemas, `CourseService`, `AuthService` (login, mensagem genérica, bloqueio e desbloqueio, renovação e expiração da sessão, logout), `UserService` (admin inicial, e-mail repetido, proteção da própria conta, revogação de sessões), permissões, scrypt, busca de imagem |
-| **API, integração** | CRUD contra PostgreSQL real, atributos do cookie, token só em hash no banco, bloqueio da conta, permissões por perfil (`401`/`403`), autoria e `audit_log`, gestão de usuários, CSRF por `Origin`, restrições do banco, migrations para cima e para baixo |
+| **Frontend** | `AppComponent` com o `AppModule` real · vitrine (filtros na URL, cartões, resposta antiga da API) · página do curso e matrícula · Meus cursos · gestão de cursos por perfil · formulário · navbar por perfil · `AuthService` · guards e `returnUrl` seguro · interceptor · entrada (usuário ou e-mail, mostrar senha, Caps Lock, demo, provedores) · cadastro · usuários · painéis e gráficos (teclado, tabela) · glossário |
+| **API, unitários** | Schemas, `CourseService` e regras da vitrine, `AuthService` (login por usuário ou e-mail, mensagem genérica, bloqueio, sessão, demo), `UserService` (admin inicial, cadastro de aluno, conta demo, `reset-admin`), login externo (PKCE, `state`, `nonce`, e-mail verificado), adaptadores Google/Microsoft/GitHub, criptografia de dados pessoais, matrículas e painéis, permissões, scrypt, busca de imagem |
+| **API, integração** | CRUD contra PostgreSQL real, cadastro e dados cifrados no banco, conta demo, fluxo OAuth completo com provedor simulado, vitrine e matrículas, painéis, atributos do cookie, token só em hash, bloqueio da conta, permissões por perfil, autoria e `audit_log`, CSRF por `Origin`, restrições do banco, migrations para cima e para baixo |
 
 ---
 

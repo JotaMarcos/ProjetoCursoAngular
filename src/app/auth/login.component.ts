@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ViewChild } from '@angular/core';
+import { NgForm } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { Observable } from 'rxjs';
@@ -29,6 +30,7 @@ export class LoginComponent {
   readonly options$: Observable<AuthOptions> = this.auth.options();
   /** Para onde voltar; os botões dos provedores levam junto. */
   readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+  @ViewChild('loginForm') private loginForm?: NgForm;
 
   login = '';
   password = '';
@@ -59,6 +61,9 @@ export class LoginComponent {
       error: (error: HttpErrorResponse) => {
         this.submitting = false;
         this.password = '';
+        // O alerta já explica a falha: sem isto, a senha limpa (e, na demo, os campos vazios)
+        // apareceriam em vermelho como se a pessoa tivesse esquecido de preencher.
+        this.loginForm?.resetForm({ login: this.login, password: '' });
         this.errorMessage = authErrorMessage(error, fallback);
       }
     });
