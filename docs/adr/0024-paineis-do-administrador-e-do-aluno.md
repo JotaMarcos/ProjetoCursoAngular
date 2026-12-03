@@ -1,6 +1,6 @@
 # 0024 · Painéis do administrador e do aluno, com gráficos próprios em HTML e SVG
 
-Status: proposta
+Status: aceita
 Data: 2026-12-03
 
 ## Contexto

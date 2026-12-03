@@ -40,6 +40,8 @@
 - **Vitrine de cursos**: cartões com capa, categoria, instrutor, avaliação, alunos, duração, nível e preço; busca, 8 categorias, filtro por nível e ordens (populares, avaliação, recentes, menor preço, nome), com os filtros na URL.
 - **Matrícula gratuita** na página do curso e **Meus cursos** com progresso, conclusão e cancelamento ([ADR 0023](docs/adr/0023-vitrine-de-cursos-e-matricula-gratuita.md)).
 - **Painel do administrador** (7, 30 ou 90 dias): alunos, matrículas, taxa de conclusão, gráfico diário interativo (mouse, toque e teclado), matrículas por categoria, cursos mais procurados e atividade recente da equipe. **Painel do aluno**: andamento, progresso médio, "continue de onde parou" e sugestões ([ADR 0024](docs/adr/0024-paineis-do-administrador-e-do-aluno.md)).
+- **Ajuda para iniciantes**: glossário com busca (`/glossario`), que explica em linguagem simples os termos do site e de tecnologia (API, HTTP, JSON, front-end, back-end, banco de dados, autenticação), com exemplos do próprio Master Bareh.
+- **Acessibilidade conferida**: axe-core sem violações (WCAG 2.2 AA) em 11 telas, nos temas claro e escuro, sem rolagem horizontal em 320 px e com foco visível pelo teclado ([detalhes](docs/design-system.md#auditoria)).
 - **Gerenciar cursos** (equipe) e **cadastro de cursos** com validação de formulário (template-driven forms), categoria, nível, instrutor e subtítulo.
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
