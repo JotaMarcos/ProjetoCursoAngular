@@ -6,7 +6,7 @@
 | [0002](0002-monolito-modular-hexagonal-com-postgresql.md) | Monólito modular hexagonal com PostgreSQL | aceita | |
 | [0003](0003-sessao-no-servidor-com-cookie.md) | Sessão no servidor com cookie, em vez de JWT | aceita | |
 | [0004](0004-hash-de-senha-com-scrypt.md) | Hash de senha com scrypt nativo do Node | aceita | |
-| [0005](0005-perfis-admin-e-editor.md) | Perfis admin e editor, com leitura pública | aceita | |
+| [0005](0005-perfis-admin-e-editor.md) | Perfis admin e editor, com leitura pública | substituída | substituída por 0019 |
 | [0006](0006-protecao-contra-csrf.md) | Proteção contra CSRF sem token sincronizado | aceita | |
 | [0007](0007-angular-21-lts-no-frontend.md) | Angular 21 LTS para o frontend | substituída | substituída por 0014 |
 | [0008](0008-implantacao-vps-com-docker-compose-e-nginx.md) | Implantação em VPS com Docker Compose e Nginx | aceita | |
@@ -20,7 +20,8 @@
 | [0016](0016-busca-textual-no-postgresql.md) | Busca textual no PostgreSQL, com listagem paginada | aceita | |
 | [0017](0017-limite-de-3-segundos-por-resposta.md) | Limite de 3 segundos por resposta da API | aceita | substitui 0011 |
 | [0018](0018-homologacao-no-netlify-e-render.md) | Homologação no Netlify (front) e no Render (API e banco) | aceita | |
-| [0019](0019-perfil-aluno-cadastro-proprio-e-login-por-usuario.md) | Perfil aluno, cadastro próprio e login por nome de usuário ou e-mail | proposta | substitui 0005 |
-| [0020](0020-dados-pessoais-cifrados-na-aplicacao.md) | Dados pessoais cifrados na aplicação, com índice cego para o e-mail | proposta | |
-| [0021](0021-conta-de-demonstracao-do-aluno.md) | Conta de demonstração do aluno, só fora da produção | proposta | |
-| [0022](0022-login-com-google-microsoft-e-github.md) | Login com Google, Microsoft e GitHub (OAuth 2.0 com PKCE) | proposta | |
+| [0019](0019-perfil-aluno-cadastro-proprio-e-login-por-usuario.md) | Perfil aluno, cadastro próprio e login por nome de usuário ou e-mail | aceita | substitui 0005 |
+| [0020](0020-dados-pessoais-cifrados-na-aplicacao.md) | Dados pessoais cifrados na aplicação, com índice cego para o e-mail | aceita | |
+| [0021](0021-conta-de-demonstracao-do-aluno.md) | Conta de demonstração do aluno, só fora da produção | aceita | |
+| [0022](0022-login-com-google-microsoft-e-github.md) | Login com Google, Microsoft e GitHub (OAuth 2.0 com PKCE) | aceita | |
+| [0023](0023-vitrine-de-cursos-e-matricula-gratuita.md) | Vitrine de cursos com categorias e matrícula gratuita no módulo de cursos | proposta | |

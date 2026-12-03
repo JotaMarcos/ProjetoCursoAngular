@@ -21,4 +21,4 @@ O delta já está aplicado em `openspec/specs/autenticacao/spec.md` e `openspec/
 - [x] 4.1 Suítes: API 91 unitários e 61 de integração, front 68 testes, build · evidência: `npm run test:unit`, `npm run test:integration`, `npm test`, `npm run build`
 - [x] 4.2 Teste de fumaça contra a API local com `master-bareh-admin` · evidência: `scripts/smoke-test.sh` 38/38
 - [x] 4.3 Verificação arquitetural determinística · evidência: `npm run arch`
-- [ ] 4.4 Aceite das ADRs 0019, 0020 e 0021 pelo usuário; ao aceitar, 0005 passa a `substituída` e esta mudança vai para `archive/`
+- [x] 4.4 Aceite das ADRs 0019, 0020 e 0021 pelo usuário · evidência: aceite em 2026-12-03; 0005 passou a `substituída`

@@ -18,4 +18,4 @@ O delta já está aplicado em `openspec/specs/autenticacao/spec.md`.
 ## 4. Integração
 - [x] 4.1 Suítes: API 121 unitários e 70 de integração, front 70 testes, build, `arch`
 - [ ] 4.2 Registrar os apps nos três provedores e testar a entrada real em desenvolvimento e na homologação (usuário; `docs/login-social.md`)
-- [ ] 4.3 Aceite da ADR 0022 pelo usuário
+- [x] 4.3 Aceite da ADR 0022 pelo usuário · evidência: aceite em 2026-12-03

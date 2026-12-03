@@ -37,7 +37,9 @@
 - **Listagem de cursos paginada** com imagem, preço em reais, código, data de lançamento e avaliação em estrelas (com meia estrela): tabela no computador e cartões no celular.
 - **Busca textual no servidor** por nome, código e descrição, sem diferenciar acentos, pelo começo das palavras e pelo radical (*"cursos"* encontra *"curso"*), ordenada por relevância. Consulta 300 ms após a última tecla.
 - **Acessibilidade (WCAG AA):** link "Pular para o conteúdo", rótulo em todo campo, erros associados ao campo, resultado da busca anunciado ao leitor de tela, foco visível, tema claro e escuro conforme o sistema. Ver o [design system](docs/design-system.md).
-- **Cadastro de cursos** com validação de formulário (template-driven forms).
+- **Vitrine de cursos**: cartões com capa, categoria, instrutor, avaliação, alunos, duração, nível e preço; busca, 8 categorias, filtro por nível e ordens (populares, avaliação, recentes, menor preço, nome), com os filtros na URL.
+- **Matrícula gratuita** na página do curso e **Meus cursos** com progresso, conclusão e cancelamento ([ADR 0023](docs/adr/0023-vitrine-de-cursos-e-matricula-gratuita.md)).
+- **Gerenciar cursos** (equipe) e **cadastro de cursos** com validação de formulário (template-driven forms), categoria, nível, instrutor e subtítulo.
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
 - **Contas e perfis**: a lista é pública; o **aluno** cria a própria conta com qualquer e-mail (Gmail, Outlook e outros) e entra pelo e-mail ou pelo nome de usuário; **editor** cadastra e edita; **administrador** também exclui e gerencia usuários.
@@ -267,7 +269,12 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 
 | Método | Rota | Acesso | Descrição | Sucesso | Erros |
 |---|---|---|---|---|---|
-| `GET` | `/courses?q=&page=&pageSize=` | público | Lista paginada; com `q`, busca textual por relevância. Responde `{ items, total, page, pageSize }` | `200` | `400` parâmetro fora dos limites |
+| `GET` | `/courses?q=&category=&level=&sort=&page=&pageSize=` | público | Vitrine paginada; `q` busca por texto, `category` (slug) e `level` filtram, `sort` ordena (`relevancia`, `populares`, `avaliacao`, `recentes`, `menor-preco`, `nome`). Responde `{ items, total, page, pageSize }` | `200` | `400` parâmetro fora dos limites |
+| `GET` | `/categories` | público | Categorias com ícone e quantidade de cursos | `200` | |
+| `GET` | `/enrollments` | logado | Matrículas da pessoa logada, com o curso | `200` | `401` |
+| `PUT` | `/enrollments/:courseId` | logado | Matrícula gratuita, idempotente | `201` nova · `200` já existia | `401` · `404` |
+| `PATCH` | `/enrollments/:courseId` | logado | `{ progress }` de 0 a 100; 100 conclui | `200` | `400` · `401` · `404` |
+| `DELETE` | `/enrollments/:courseId` | logado | Cancela a matrícula | `204` | `401` · `404` |
 | `GET` | `/courses/:id` | público | Busca um curso | `200` | `400` id inválido · `404` |
 | `POST` | `/courses` | editor, admin | Cria um curso (busca imagem se `imageUrl` for omitida) | `201` + `Location` | `400` · `401` · `403` · `409` código repetido · `413` |
 | `PUT` | `/courses/:id` | editor, admin | Atualiza um curso (o `id` sempre vem da URL) | `200` | `400` · `401` · `403` · `404` · `409` |
@@ -295,8 +302,11 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 | `q` | vazio (todos) | Até 200 caracteres. Só letras e números contam como termo (até 8); pontuação e operadores são ignorados. Todos os termos precisam aparecer |
 | `page` | `1` | Inteiro a partir de 1 |
 | `pageSize` | `12` | Inteiro de 1 a 50 |
+| `category` | todas | Slug da categoria (ex.: `dados`); inexistente devolve lista vazia |
+| `level` | todos | `iniciante`, `intermediario`, `avancado` ou `todos` |
+| `sort` | relevância com `q`; populares sem `q` | `relevancia`, `populares`, `avaliacao`, `recentes`, `menor-preco` ou `nome` |
 
-Sem `q`, a ordem é pelo nome. Com `q`, pela relevância: nome e código pesam mais que a descrição ([ADR 0016](docs/adr/0016-busca-textual-no-postgresql.md)).
+Com `q`, a relevância pesa mais nome e código que a descrição ([ADR 0016](docs/adr/0016-busca-textual-no-postgresql.md)). "Populares" ordena por alunos matriculados e depois pela avaliação; o desempate final é nome e id ([ADR 0023](docs/adr/0023-vitrine-de-cursos-e-matricula-gratuita.md)).
 
 ### Modelo de curso
 

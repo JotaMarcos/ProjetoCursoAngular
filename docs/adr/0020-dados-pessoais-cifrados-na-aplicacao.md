@@ -1,6 +1,6 @@
 # 0020 · Dados pessoais cifrados na aplicação, com índice cego para o e-mail
 
-Status: proposta
+Status: aceita
 Data: 2026-12-03
 
 ## Contexto
