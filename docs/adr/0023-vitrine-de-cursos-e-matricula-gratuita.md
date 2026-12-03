@@ -1,6 +1,6 @@
 # 0023 · Vitrine de cursos com categorias e matrícula gratuita no módulo de cursos
 
-Status: proposta
+Status: aceita
 Data: 2026-12-03
 
 ## Contexto

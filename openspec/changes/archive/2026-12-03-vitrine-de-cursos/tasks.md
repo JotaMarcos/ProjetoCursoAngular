@@ -19,4 +19,4 @@ O delta já está aplicado em `openspec/specs/catalogo-de-cursos/spec.md` e na n
 
 ## 4. Integração
 - [x] 4.1 Suítes, build e `arch` · evidência: API 132 unitários e 83 de integração, front 88 testes, lint, typecheck, builds e `npm run arch` sem violações
-- [ ] 4.2 Aceite da ADR 0023 pelo usuário
+- [x] 4.2 Aceite da ADR 0023 pelo usuário · evidência: aceite em 2026-12-03

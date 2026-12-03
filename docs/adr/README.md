@@ -24,5 +24,5 @@
 | [0020](0020-dados-pessoais-cifrados-na-aplicacao.md) | Dados pessoais cifrados na aplicação, com índice cego para o e-mail | aceita | |
 | [0021](0021-conta-de-demonstracao-do-aluno.md) | Conta de demonstração do aluno, só fora da produção | aceita | |
 | [0022](0022-login-com-google-microsoft-e-github.md) | Login com Google, Microsoft e GitHub (OAuth 2.0 com PKCE) | aceita | |
-| [0023](0023-vitrine-de-cursos-e-matricula-gratuita.md) | Vitrine de cursos com categorias e matrícula gratuita no módulo de cursos | proposta | |
-| [0024](0024-paineis-do-administrador-e-do-aluno.md) | Painéis do administrador e do aluno, com gráficos próprios em HTML e SVG | proposta | |
+| [0023](0023-vitrine-de-cursos-e-matricula-gratuita.md) | Vitrine de cursos com categorias e matrícula gratuita no módulo de cursos | aceita | |
+| [0024](0024-paineis-do-administrador-e-do-aluno.md) | Painéis do administrador e do aluno, com gráficos próprios em HTML e SVG | aceita | |

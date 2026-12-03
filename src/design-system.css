@@ -158,6 +158,39 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   --bs-btn-active-color: var(--mb-on-primary);
 }
 
+/* Cinza do Bootstrap (#6c757d) não chega a 4,5:1 no tema escuro (3,78) nem no fundo claro da página (4,48):
+   os botões secundários usam o texto secundário dos tokens (7,24 no claro e 7,34 no escuro). */
+.btn-outline-secondary {
+  --bs-btn-color: var(--mb-text-muted);
+  --bs-btn-border-color: var(--mb-text-muted);
+  --bs-btn-hover-bg: var(--mb-text-muted);
+  --bs-btn-hover-border-color: var(--mb-text-muted);
+  --bs-btn-hover-color: var(--mb-surface-raised);
+  --bs-btn-active-bg: var(--mb-text);
+  --bs-btn-active-border-color: var(--mb-text);
+  --bs-btn-active-color: var(--mb-surface-raised);
+  --bs-btn-disabled-color: var(--mb-text-muted);
+  --bs-btn-disabled-border-color: var(--mb-border);
+}
+
+.btn-secondary {
+  --bs-btn-bg: var(--mb-text-muted);
+  --bs-btn-border-color: var(--mb-text-muted);
+  --bs-btn-color: var(--mb-surface-raised);
+  --bs-btn-hover-bg: var(--mb-text);
+  --bs-btn-hover-border-color: var(--mb-text);
+  --bs-btn-hover-color: var(--mb-surface-raised);
+  --bs-btn-active-bg: var(--mb-text);
+  --bs-btn-active-border-color: var(--mb-text);
+  --bs-btn-active-color: var(--mb-surface-raised);
+}
+
+/* Textos só para leitor de tela (position: absolute) dentro da tabela não podem escapar
+   do contêiner com rolagem e esticar a página no celular (WCAG 1.4.10). */
+.table-responsive {
+  position: relative;
+}
+
 .btn-outline-danger {
   --bs-btn-color: var(--mb-danger);
   --bs-btn-border-color: var(--mb-danger);
@@ -336,6 +369,13 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   background: var(--mb-brand-indigo-soft);
   color: var(--mb-text);
   border-color: var(--mb-brand-indigo);
+}
+
+/* .btn sem variante não define sombra de foco: o chip ganha contorno próprio (WCAG 2.4.7) */
+.mb-chip:focus-visible {
+  outline: 3px solid var(--mb-brand-indigo);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .mb-chip.active,
@@ -603,6 +643,10 @@ a.mb-stat-link:focus-visible {
   min-width: 2px;
   background: var(--mb-chart-series);
   border-radius: 0 4px 4px 0;
+}
+
+.mb-glossary-icon {
+  color: var(--mb-brand-indigo);
 }
 
 /* Selo de destaque (educação) */

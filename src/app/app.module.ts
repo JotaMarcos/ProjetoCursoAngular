@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module';
 import { CoreModule } from './core/core.module';
 import { CourseModule } from './courses/course.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { HelpModule } from './help/help.module';
 import { UsersModule } from './users/users.module';
 
 // Datas, números e moeda no padrão brasileiro (R$ 12,99; 02/11/2019).
@@ -24,6 +25,7 @@ registerLocaleData(localePt);
     BrowserModule,
     CourseModule,
     DashboardModule,
+    HelpModule,
     AuthModule,
     UsersModule,
     CoreModule,

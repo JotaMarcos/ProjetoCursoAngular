@@ -52,7 +52,15 @@ O cabeçalho da lista (`.mb-hero`) une os três num gradiente marinho, índigo e
 | Aviso âmbar / superfície (escuro) | 14,20 | 4,5 |
 | Verde-petróleo (`.mb-text-success`) / superfície (claro) | 5,47 | 4,5 |
 
-Toda cor nova entra com o cálculo de contraste nesta tabela.
+| Botão secundário contornado (texto `--mb-text-muted`) / fundo da página (claro) | 7,24 | 4,5 |
+| Botão secundário contornado / superfície (escuro) | 6,92 | 4,5 |
+| Botão secundário cheio: superfície sobre `--mb-text-muted` (claro / escuro) | 7,58 / 6,92 | 4,5 |
+
+Toda cor nova entra com o cálculo de contraste nesta tabela. O cinza padrão do Bootstrap (`#6c757d`) não entra: mede 3,78:1 no tema escuro e 4,48:1 no fundo claro da página; `.btn-secondary` e `.btn-outline-secondary` usam os tokens de texto.
+
+### Auditoria
+
+Conferido em 2026-12-03, nos temas claro e escuro, em 11 telas (vitrine, curso, entrar, criar conta, glossário, meu painel, meus cursos, painel do administrador, gerenciar cursos, cadastrar curso, usuários): axe-core (WCAG 2.0, 2.1 e 2.2, A e AA, e boas práticas) sem violações; nenhuma rolagem horizontal em 320 px (WCAG 1.4.10); foco visível em toda a ordem de tabulação (WCAG 2.4.7), incluindo os cartões (contorno no cartão por `:focus-within`). Leitor de tela real (NVDA, VoiceOver) ainda não testado.
 
 ### Tipografia, forma, elevação e movimento
 

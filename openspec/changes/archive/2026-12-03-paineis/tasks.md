@@ -16,4 +16,4 @@ O delta já está aplicado na nova `openspec/specs/paineis/spec.md`.
 
 ## 3. Integração
 - [x] 3.1 Suítes, builds e `arch` · evidência: API 140 unitários e 93 de integração, front 107 testes, lint, typecheck, builds e `npm run arch` sem violações
-- [ ] 3.2 Aceite das ADRs 0023 e 0024 pelo usuário
+- [x] 3.2 Aceite das ADRs 0023 e 0024 pelo usuário · evidência: aceite em 2026-12-03; homologação conferida com a API nova (`/api/auth/options` 200, 16 cursos com categoria)
