@@ -1,0 +1,121 @@
+<header class="mb-hero mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+      <p class="mb-eyebrow mb-1">Tecnologia · Negócios · Inovação</p>
+      <h1 class="h2 mb-2">Aprenda no seu ritmo</h1>
+      <p class="mb-hero-lead mb-0">Cursos do básico ao avançado. Escolha um tema, veja os detalhes e matricule-se de graça.</p>
+    </div>
+    @if (auth.canEditCourses()) {
+      <a routerLink="/course/manage" class="btn btn-light fw-semibold">
+        <span class="fa-solid fa-table-list me-1" aria-hidden="true"></span>Gerenciar cursos
+      </a>
+    }
+  </div>
+  <form role="search" (submit)="$event.preventDefault()">
+    <label for="busca" class="visually-hidden">Buscar cursos</label>
+    <div class="input-group input-group-lg">
+      <span class="input-group-text" aria-hidden="true"><span class="fa-solid fa-magnifying-glass"></span></span>
+      <input id="busca" name="busca" type="search" class="form-control" autocomplete="off"
+        placeholder="O que você quer aprender?" aria-describedby="busca-ajuda"
+        [(ngModel)]="searchText" (ngModelChange)="onSearch($event)">
+      @if (searchText) {
+        <button type="button" class="btn btn-light" (click)="clearSearch()">Limpar</button>
+      }
+    </div>
+    <div id="busca-ajuda" class="mb-hero-lead small mt-1">Exemplos: "planilhas", "finanças", "programação". Acentos não importam.</div>
+  </form>
+</header>
+
+@if (categories$ | async; as categories) {
+  @if (categories.length) {
+    <nav aria-label="Categorias" class="mb-3">
+      <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+        <li>
+          <button type="button" class="btn mb-chip" [class.active]="!category" [attr.aria-pressed]="!category" (click)="selectCategory(null)">
+            Todas
+          </button>
+        </li>
+        @for (item of categories; track item.slug) {
+          <li>
+            <button type="button" class="btn mb-chip" [class.active]="category === item.slug" [attr.aria-pressed]="category === item.slug"
+              (click)="selectCategory(item.slug)">
+              <span class="fa-solid {{ item.icon }} me-1" aria-hidden="true"></span>{{ item.name }}
+              <span class="visually-hidden">, {{ item.courseCount }} cursos</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+}
+
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3">
+    <label for="nivel" class="form-label small mb-1">Nível</label>
+    <select id="nivel" class="form-select" [(ngModel)]="level" (ngModelChange)="onFilterChange()">
+      <option [ngValue]="null">Qualquer nível</option>
+      @for (option of levels; track option) {
+        <option [ngValue]="option">{{ levelLabel(option) }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="ordem" class="form-label small mb-1">Ordenar por</label>
+    <select id="ordem" class="form-select" [(ngModel)]="sort" (ngModelChange)="onFilterChange()">
+      <option [ngValue]="null">{{ searchText.trim() ? 'Mais relevantes' : 'Mais populares' }}</option>
+      @for (option of sorts; track option) {
+        <option [ngValue]="option">{{ sortLabel(option) }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-md-6 d-flex flex-wrap align-items-center justify-content-md-end gap-2" aria-live="polite">
+    <p class="text-body-secondary small mb-0" role="status">{{ statusMessage }}</p>
+    @if (hasFilters) {
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilters()">Limpar filtros</button>
+    }
+  </div>
+</div>
+
+@if (loadError) {
+  <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+    <span class="me-auto">{{ loadError }}</span>
+    <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="retry()">Tentar de novo</button>
+  </div>
+}
+
+<div [attr.aria-busy]="loading" [class.opacity-50]="loading && result.items.length">
+  @if (result.items.length) {
+    <ul class="list-unstyled row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3 mb-0" aria-label="Cursos">
+      @for (course of result.items; track trackById($index, course)) {
+        <li class="col"><app-course-card [course]="course" /></li>
+      }
+    </ul>
+  }
+
+  @if (!loading && !loadError && result.total === 0) {
+    <div class="text-center text-body-secondary py-5">
+      <span class="fa-regular fa-folder-open fs-1 d-block mb-2" aria-hidden="true"></span>
+      <p>Nenhum curso com esses filtros.</p>
+      <button type="button" class="btn btn-outline-primary" (click)="clearFilters()">Ver todos os cursos</button>
+    </div>
+  }
+</div>
+
+@if (totalPages > 1) {
+  <nav aria-label="Páginas da vitrine" class="mt-4">
+    <ul class="pagination flex-wrap justify-content-center">
+      <li class="page-item" [class.disabled]="result.page === 1">
+        <button type="button" class="page-link" (click)="goToPage(result.page - 1)" [disabled]="result.page === 1">Anterior</button>
+      </li>
+      @for (page of pages; track page) {
+        <li class="page-item" [class.active]="page === result.page">
+          <button type="button" class="page-link" (click)="goToPage(page)"
+            [attr.aria-current]="page === result.page ? 'page' : null" [attr.aria-label]="'Página ' + page">{{ page }}</button>
+        </li>
+      }
+      <li class="page-item" [class.disabled]="result.page === totalPages">
+        <button type="button" class="page-link" (click)="goToPage(result.page + 1)" [disabled]="result.page === totalPages">Próxima</button>
+      </li>
+    </ul>
+  </nav>
+}

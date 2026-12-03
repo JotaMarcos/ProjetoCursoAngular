@@ -1,6 +1,6 @@
 <nav aria-label="Trilha de navegação" class="mb-2">
   <ol class="breadcrumb mb-0">
-    <li class="breadcrumb-item"><a routerLink="/courses">Cursos</a></li>
+    <li class="breadcrumb-item"><a routerLink="/course/manage">Gerenciar cursos</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ isNew ? 'Cadastrar' : 'Editar' }}</li>
   </ol>
 </nav>
@@ -37,6 +37,33 @@
           required [maxlength]="limits.name" autocomplete="off"
           [class.is-invalid]="name.invalid && (name.touched || courseForm.submitted)" aria-describedby="name-erro">
         <div id="name-erro" class="invalid-feedback">Informe o nome do curso (até {{ limits.name }} caracteres).</div>
+      </div>
+      <div class="col-12">
+        <label for="headline" class="form-label">Subtítulo</label>
+        <input id="headline" name="headline" class="form-control" [(ngModel)]="course.headline" maxlength="160" autocomplete="off"
+          aria-describedby="headline-ajuda">
+        <div id="headline-ajuda" class="form-text">Uma frase que aparece no cartão da vitrine (até 160 caracteres).</div>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <label for="category" class="form-label">Categoria</label>
+        <select id="category" name="categoryId" class="form-select" [(ngModel)]="course.categoryId">
+          <option [ngValue]="null">Sem categoria</option>
+          @for (category of categories$ | async; track category.id) {
+            <option [ngValue]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-4">
+        <label for="level" class="form-label">Nível</label>
+        <select id="level" name="level" class="form-select" [(ngModel)]="course.level">
+          @for (level of levels; track level) {
+            <option [ngValue]="level">{{ levelLabel(level) }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-lg-4">
+        <label for="instructor" class="form-label">Instrutor</label>
+        <input id="instructor" name="instructor" class="form-control" [(ngModel)]="course.instructor" maxlength="100" autocomplete="off">
       </div>
       <div class="col-sm-6">
         <label for="price" class="form-label">Preço (R$) *</label>

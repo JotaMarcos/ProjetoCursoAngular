@@ -9,12 +9,13 @@ import { CourseModule } from './course.module';
 import { CourseService } from './course.service';
 
 describe('CourseInfoComponent', () => {
-  let courseService: { retrieveById: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
+  let courseService: { retrieveById: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn>; categories: ReturnType<typeof vi.fn> };
 
   const setup = (id: string | null, retrieve = of({ id: 2, name: 'Angular: Forms', imageUrl: '/a.png' } as Course)) => {
     courseService = {
       retrieveById: vi.fn(() => retrieve),
-      save: vi.fn((course: Course) => of({ ...course, id: course.id ?? 6 }))
+      save: vi.fn((course: Course) => of({ ...course, id: course.id ?? 6 })),
+      categories: vi.fn(() => of([{ id: 1, slug: 'desenvolvimento', name: 'Desenvolvimento', icon: 'fa-code', courseCount: 7 }]))
     };
 
     TestBed.configureTestingModule({
@@ -42,8 +43,8 @@ describe('CourseInfoComponent', () => {
   it('todo campo tem rótulo associado', () => {
     const fixture = setup(null);
     const root: HTMLElement = fixture.nativeElement;
-    const fields = Array.from(root.querySelectorAll('input, textarea'));
-    expect(fields.length).toBe(8);
+    const fields = Array.from(root.querySelectorAll('input, textarea, select'));
+    expect(fields.length).toBe(12);
     for (const field of fields) {
       expect(root.querySelector(`label[for="${field.id}"]`), field.id).not.toBeNull();
     }
@@ -72,7 +73,7 @@ describe('CourseInfoComponent', () => {
     fixture.componentInstance.save();
 
     expect(courseService.save).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(['/courses']);
+    expect(navigate).toHaveBeenCalledWith(['/course/manage']);
   });
 
   it('erros de validação da API aparecem um por item', () => {

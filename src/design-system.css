@@ -320,6 +320,125 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   color: var(--mb-brand-teal);
 }
 
+/* Vitrine: filtros em "chips", com alvo de toque de 44 px e estado visível sem depender só da cor */
+.mb-chip {
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 0.875rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--mb-border);
+  border-radius: 999px;
+  background: var(--mb-surface-raised);
+  color: var(--mb-text);
+  font-weight: 600;
+}
+
+.mb-chip:hover {
+  background: var(--mb-brand-indigo-soft);
+  color: var(--mb-text);
+  border-color: var(--mb-brand-indigo);
+}
+
+.mb-chip.active,
+.mb-chip.active:hover {
+  background: var(--mb-brand-indigo);
+  border-color: var(--mb-brand-indigo);
+  color: var(--mb-on-primary);
+}
+
+/* Cartão de curso: o cartão inteiro é clicável (stretched-link) e ganha foco visível */
+.mb-course-card {
+  overflow: hidden;
+  transition: box-shadow var(--mb-duration) var(--mb-easing), transform var(--mb-duration) var(--mb-easing);
+}
+
+.mb-course-card:hover,
+.mb-course-card:focus-within {
+  box-shadow: var(--mb-shadow);
+  transform: translateY(-2px);
+}
+
+.mb-course-card:focus-within {
+  outline: 3px solid var(--mb-brand-indigo);
+  outline-offset: 2px;
+}
+
+/* O título herda a cor de link (índigo); sem sublinhado, o cartão inteiro já indica o clique */
+.mb-course-card .mb-course-link {
+  text-decoration: none;
+}
+
+.mb-course-card .mb-course-link:focus {
+  outline: none;
+}
+
+.mb-course-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--mb-surface-sunken);
+}
+
+.mb-course-category {
+  color: var(--mb-brand-indigo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Subtítulo em até duas linhas: cartões da mesma altura na grade */
+.mb-course-headline {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.9375rem;
+}
+
+.mb-rating-number {
+  color: var(--mb-brand-amber-text);
+}
+
+.mb-badge-free {
+  background: var(--mb-brand-teal);
+  color: var(--mb-on-primary);
+  font-size: 0.9rem;
+}
+
+.mb-hero .mb-hero-stars {
+  color: #fde68a;
+}
+
+.mb-enroll-card {
+  position: sticky;
+  top: 1rem;
+  overflow: hidden;
+}
+
+.mb-course-description {
+  white-space: pre-line;
+}
+
+.mb-my-course-cover {
+  width: 100%;
+  max-width: 10rem;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--mb-surface-sunken);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-course-card,
+  .mb-course-card:hover,
+  .mb-course-card:focus-within {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* Selo de destaque (educação) */
 .mb-badge-amber {
   background: var(--mb-brand-amber-soft);

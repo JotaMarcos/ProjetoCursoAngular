@@ -15,6 +15,16 @@
         <li class="nav-item">
           <a [routerLink]="['/courses']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Cursos</a>
         </li>
+        @if (auth.user()) {
+          <li class="nav-item">
+            <a [routerLink]="['/my-courses']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Meus cursos</a>
+          </li>
+        }
+        @if (auth.canEditCourses()) {
+          <li class="nav-item">
+            <a [routerLink]="['/course/manage']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Gerenciar cursos</a>
+          </li>
+        }
         @if (auth.isAdmin()) {
           <li class="nav-item">
             <a [routerLink]="['/users']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Usuários</a>
