@@ -1,5 +1,5 @@
 import type { Actor } from '../../../shared/actor.js';
-import { courseNotFound, searchTerms, type Course, type CourseInput, type CoursePage, type CourseQuery } from '../domain/course.js';
+import { courseNotFound, effectiveSort, searchTerms, type Category, type Course, type CourseInput, type CoursePage, type CourseQuery } from '../domain/course.js';
 import type { CourseRepository, ImageFinder } from './ports.js';
 
 export class CourseService {
@@ -8,8 +8,13 @@ export class CourseService {
     private readonly imageFinder: ImageFinder
   ) {}
 
-  search({ text, page, pageSize }: CourseQuery): Promise<CoursePage> {
-    return this.repository.search({ terms: searchTerms(text), page, pageSize });
+  search({ text, page, pageSize, category, level, sort }: CourseQuery): Promise<CoursePage> {
+    const terms = searchTerms(text);
+    return this.repository.search({ terms, page, pageSize, category, level, sort: effectiveSort(sort, terms.length > 0) });
+  }
+
+  categories(): Promise<Category[]> {
+    return this.repository.categories();
   }
 
   async get(id: number): Promise<Course> {

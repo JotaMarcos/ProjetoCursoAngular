@@ -4,7 +4,8 @@ import type { Actor } from '../../../shared/actor.js';
 import { idParamSchema } from '../../../shared/http/schemas.js';
 import { parse } from '../../../shared/http/validation.js';
 import type { CourseService } from '../application/course-service.js';
-import { courseInputSchema, courseQuerySchema } from './course-schemas.js';
+import type { EnrollmentService } from '../application/enrollment-service.js';
+import { courseInputSchema, courseQuerySchema, progressSchema } from './course-schemas.js';
 
 export interface CourseRouteDeps {
   service: CourseService;
@@ -42,6 +43,55 @@ export function courseRoutes({ service, canEdit, canDelete, actorOf }: CourseRou
 
   router.delete('/:id', canDelete, async (request, response) => {
     await service.remove(parse(idParamSchema, request.params.id), actorOf(request, response));
+    response.status(204).end();
+  });
+
+  return router;
+}
+
+/** Categorias da vitrine, públicas. */
+export function categoryRoutes(service: CourseService): Router {
+  const router = Router();
+  router.get('/', async (_request, response) => {
+    response.json(await service.categories());
+  });
+  return router;
+}
+
+export interface EnrollmentRouteDeps {
+  service: EnrollmentService;
+  /** Qualquer pessoa logada; a composição raiz define a regra. */
+  canEnroll: RequestHandler;
+  actorOf: (request: Request, response: Response) => Actor;
+}
+
+/**
+ * Matrículas da pessoa logada (ADR 0023). O usuário vem sempre da sessão, nunca da URL ou do corpo:
+ * não há como ver ou alterar a matrícula de outra pessoa (IDOR, CWE-639).
+ */
+export function enrollmentRoutes({ service, canEnroll, actorOf }: EnrollmentRouteDeps): Router {
+  const router = Router();
+  router.use(canEnroll);
+
+  router.get('/', async (request, response) => {
+    response.json(await service.mine(actorOf(request, response)));
+  });
+
+  // PUT: matricular é idempotente; repetir não cria outra matrícula.
+  router.put('/:courseId', async (request, response) => {
+    const courseId = parse(idParamSchema, request.params.courseId);
+    const { enrollment, created } = await service.enroll(courseId, actorOf(request, response));
+    response.status(created ? 201 : 200).json(enrollment);
+  });
+
+  router.patch('/:courseId', async (request, response) => {
+    const courseId = parse(idParamSchema, request.params.courseId);
+    const { progress } = parse(progressSchema, request.body);
+    response.json(await service.updateProgress(courseId, progress, actorOf(request, response)));
+  });
+
+  router.delete('/:courseId', async (request, response) => {
+    await service.cancel(parse(idParamSchema, request.params.courseId), actorOf(request, response));
     response.status(204).end();
   });
 

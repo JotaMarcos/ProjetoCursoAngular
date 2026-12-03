@@ -58,7 +58,7 @@ describe('GET /api/courses', () => {
   const names = (page: { items: { name: string }[] }) => page.items.map(course => course.name);
 
   test('lista paginada em ordem de nome, com data ISO e preço numérico', async () => {
-    const page = await search('');
+    const page = await search('?sort=nome');
     expect(page).toMatchObject({ total: 5, page: 1, pageSize: 12 });
     expect(names(page)).toEqual(['Angular: Animations', 'Angular: CLI', 'Angular: Forms', 'Angular: HTTP', 'Angular: Router']);
     expect(page.items[1]).toMatchObject({ id: 1, price: 12.99, rating: 3, duration: 120, releaseDate: '2019-11-02' });
@@ -79,7 +79,7 @@ describe('GET /api/courses', () => {
   });
 
   test('paginação devolve a fatia pedida e o total', async () => {
-    const page = await search('?page=3&pageSize=2');
+    const page = await search('?page=3&pageSize=2&sort=nome');
     expect(page).toMatchObject({ total: 5, page: 3, pageSize: 2 });
     expect(names(page)).toEqual(['Angular: Router']);
   });
