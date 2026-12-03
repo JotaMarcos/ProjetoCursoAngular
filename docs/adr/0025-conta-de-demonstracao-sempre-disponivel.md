@@ -1,6 +1,6 @@
 # 0025 · Conta de demonstração sempre disponível quando ligada
 
-Status: proposta
+Status: aceita
 Data: 2026-12-03
 Complementa: [0021](0021-conta-de-demonstracao-do-aluno.md)
 
