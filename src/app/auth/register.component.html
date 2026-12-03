@@ -10,6 +10,14 @@
       }
     </div>
 
+    @if (options$ | async; as options) {
+      @if (options.providers.length) {
+        <app-provider-buttons [providers]="options.providers" [returnUrl]="returnUrl" />
+        <p class="form-text text-center mt-2">Sem senha nova: o site usa a conta que você já tem.</p>
+        <div class="mb-auth-divider" role="presentation"><span>ou cadastre com e-mail e senha</span></div>
+      }
+    }
+
     <p class="small text-body-secondary">Todos os campos são obrigatórios.</p>
 
     <form #form="ngForm" (ngSubmit)="form.valid && submit()" novalidate>

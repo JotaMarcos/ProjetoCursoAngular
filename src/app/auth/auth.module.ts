@@ -5,10 +5,11 @@ import { RouterModule } from '@angular/router';
 
 import { isGuest } from './auth.guard';
 import { LoginComponent } from './login.component';
+import { ProviderButtonsComponent } from './provider-buttons.component';
 import { RegisterComponent } from './register.component';
 
 @NgModule({
-  declarations: [LoginComponent, RegisterComponent],
+  declarations: [LoginComponent, RegisterComponent, ProviderButtonsComponent],
   imports: [
     CommonModule,
     FormsModule,

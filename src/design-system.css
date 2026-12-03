@@ -289,6 +289,22 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   border-top: 1px solid var(--mb-border);
 }
 
+/* Continuar com Google, Microsoft ou GitHub: mesmo estilo neutro para todos, ícone da marca à esquerda do texto */
+.mb-provider-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  background-color: var(--mb-surface-raised);
+  color: var(--mb-text);
+  font-weight: 600;
+}
+
+.mb-provider-button .fa-brands {
+  font-size: 1.25rem;
+}
+
 /* Mostrar ou ocultar senha: texto visível, não só ícone, e área de toque de 44 px (WCAG 2.5.8) */
 .mb-password-toggle {
   min-width: 6.5rem;

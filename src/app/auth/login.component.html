@@ -2,13 +2,20 @@
   <section class="mb-auth-panel mb-surface" aria-labelledby="titulo-entrar">
     <span class="mb-brand-mark mb-3" aria-hidden="true"><span class="fa-solid fa-graduation-cap"></span></span>
     <h1 id="titulo-entrar" class="h3 mb-2">Entrar</h1>
-    <p class="text-body-secondary mb-4">Use seu e-mail ou seu nome de usuário. Para ver os cursos, não precisa entrar.</p>
+    <p class="text-body-secondary mb-4">Para ver os cursos, não precisa entrar. Escolha a forma que preferir.</p>
 
     <div aria-live="assertive">
       @if (errorMessage) {
         <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
       }
     </div>
+
+    @if (options$ | async; as options) {
+      @if (options.providers.length) {
+        <app-provider-buttons [providers]="options.providers" [returnUrl]="returnUrl" />
+        <div class="mb-auth-divider" role="presentation"><span>ou entre com usuário e senha</span></div>
+      }
+    }
 
     <form #loginForm="ngForm" (ngSubmit)="loginForm.valid && submit()" novalidate>
       <div class="mb-3">

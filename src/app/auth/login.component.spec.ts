@@ -10,14 +10,14 @@ import { User } from './user';
 const editor: User = { id: 2, username: 'editora', name: 'Editora', email: 'editor@cursos.test', role: 'editor', active: true, demo: false };
 
 describe('LoginComponent', () => {
-  const setup = (returnUrl: string | null, options = { registration: true, demo: true }) => {
+  const setup = (returnUrl: string | null, options: object = { registration: true, demo: true, providers: [] }, erro: string | null = null) => {
     TestBed.configureTestingModule({
       imports: [AuthModule],
       providers: [
         provideRouter([]),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(returnUrl ? { returnUrl } : {}) } } }
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ...(returnUrl ? { returnUrl } : {}), ...(erro ? { erro } : {}) }) } } }
       ]
     });
     const fixture = TestBed.createComponent(LoginComponent);
@@ -87,7 +87,7 @@ describe('LoginComponent', () => {
   });
 
   it('sem demo na API, o botão não aparece; o link de cadastro continua', () => {
-    const { element } = setup(null, { registration: true, demo: false });
+    const { element } = setup(null, { registration: true, demo: false, providers: [] });
     expect(element.textContent).not.toContain('Experimentar como aluno');
     expect(element.querySelector('a[href="/cadastro"]')!.textContent).toContain('Criar conta grátis');
   });
@@ -97,5 +97,17 @@ describe('LoginComponent', () => {
     fixture.componentInstance.checkCapsLock({ getModifierState: () => true } as unknown as KeyboardEvent);
     fixture.detectChanges();
     expect(element.querySelector('#senha-caps')!.textContent).toContain('Caps Lock ligado');
+  });
+
+  it('mostra só os provedores configurados, como links que levam o caminho de volta', () => {
+    const { element } = setup('/course/new', { registration: true, demo: false, providers: ['google', 'github'] });
+    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('.mb-provider-button'));
+    expect(links.map(link => link.textContent!.trim())).toEqual(['Continuar com Google (Gmail)', 'Continuar com GitHub']);
+    expect(links[0]!.getAttribute('href')).toBe('/api/auth/oauth/google/start?returnUrl=%2Fcourse%2Fnew');
+  });
+
+  it('volta do provedor com falha: explica o motivo em linguagem simples', () => {
+    const { element } = setup(null, undefined, 'email-nao-verificado');
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('O provedor não confirmou o seu e-mail');
   });
 });
