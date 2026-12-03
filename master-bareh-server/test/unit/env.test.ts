@@ -63,8 +63,8 @@ describe('admin inicial e conta demo (ADRs 0019 e 0021)', () => {
     expect(() => loadAdminEnv({ ...admin, ADMIN_USERNAME: 'admin master' })).toThrow(/ADMIN_USERNAME/);
   });
 
-  test('demo ligada exige senha de 8+ caracteres', () => {
-    expect(() => loadAdminEnv({ DEMO_ACCOUNTS: 'on' })).toThrow(/DEMO_STUDENT_PASSWORD/);
+  test('demo ligada sem senha não derruba o setup; senha curta é recusada', () => {
+    expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on' }).DEMO_STUDENT_PASSWORD).toBeUndefined();
     expect(() => loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'curta' })).toThrow();
     expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'Toor@321' }).DEMO_STUDENT_PASSWORD).toBe('Toor@321');
   });

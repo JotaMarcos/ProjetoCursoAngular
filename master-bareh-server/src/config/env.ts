@@ -87,12 +87,11 @@ export const adminEnvSchema = z.object({
   ADMIN_USERNAME: username.default('admin'),
   ADMIN_NAME: z.string().trim().min(2).max(100).default('Administrador')
 }).extend(demoEnvSchema.shape).extend({
-  // Só a demo aceita 8 caracteres; exigida quando DEMO_ACCOUNTS=on.
+  // Só a demo aceita 8 caracteres. Com DEMO_ACCOUNTS=on e sem ela, o setup avisa e não cria a conta:
+  // uma variável esquecida no painel não pode derrubar o deploy inteiro.
   DEMO_STUDENT_PASSWORD: z.string().min(8).max(200).optional()
 }).refine(env => Boolean(env.ADMIN_EMAIL) === Boolean(env.ADMIN_PASSWORD), {
   message: 'Defina ADMIN_EMAIL e ADMIN_PASSWORD juntos.'
-}).refine(env => env.DEMO_ACCOUNTS === 'off' || Boolean(env.DEMO_STUDENT_PASSWORD), {
-  message: 'Com DEMO_ACCOUNTS=on, defina DEMO_STUDENT_PASSWORD.'
 });
 
 export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;

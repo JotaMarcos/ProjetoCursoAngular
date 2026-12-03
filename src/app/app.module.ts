@@ -10,6 +10,7 @@ import { authInterceptor } from './auth/auth.interceptor';
 import { AuthModule } from './auth/auth.module';
 import { CoreModule } from './core/core.module';
 import { CourseModule } from './courses/course.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { UsersModule } from './users/users.module';
 
 // Datas, números e moeda no padrão brasileiro (R$ 12,99; 02/11/2019).
@@ -22,6 +23,7 @@ registerLocaleData(localePt);
   imports: [
     BrowserModule,
     CourseModule,
+    DashboardModule,
     AuthModule,
     UsersModule,
     CoreModule,

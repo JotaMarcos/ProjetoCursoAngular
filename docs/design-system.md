@@ -87,7 +87,20 @@ Espaçamento: escala do Bootstrap (`.p-*`, `.m-*`, `.gap-*`), sem valores avulso
 | Filtro em chip (`.mb-chip`) | normal, ativo | hover, foco visível, ativo (índigo com texto claro) | `<button>` com `aria-pressed`; quantidade de cursos só para leitor de tela; alvo de 44 px; quebra linha em vez de rolar na horizontal |
 | Cartão de curso (`app-course-card`, `.mb-course-card`) | com ou sem categoria, gratuito ou pago | hover e foco elevam o cartão; contorno índigo no foco | Título `h2` ou `h3` com link que cobre o cartão (`stretched-link`); capa decorativa com `alt=""`; nota em número (`.mb-rating-number`) além das estrelas; subtítulo em até 2 linhas; movimento desligado com `prefers-reduced-motion` |
 | Selo "Gratuito" (`.mb-badge-free`) | | | Texto, não só cor; branco sobre verde-petróleo (5,47:1) |
-| Barra de progresso | | | `role="progressbar"` com `aria-valuenow` e `aria-label` com o nome do curso; percentual também em texto |
+| Barra de progresso | normal, fina (`.mb-progress-thin`) | | Índigo da marca; `role="progressbar"` com `aria-valuenow` e `aria-label` com o nome do curso; percentual também em texto |
+| Indicador (`.mb-stat`) | estático, link (`.mb-stat-link`) | hover e foco com borda índigo no link | Rótulo, valor (números tabulares) e nota em linhas separadas; o número nunca depende de cor |
+| Gráfico de colunas (`app-column-chart`) | uma série por dia | ponteiro ou setas escolhem o dia; faixa de destaque e coluna ativa | Um único alvo focável (`tabindex="0"`) com setas, Home e End; leitura do dia em texto (`aria-live`); nome acessível com o total; tabela em "Ver os dados em tabela"; eixo e textos em cores de texto, nunca na cor da série |
+| Barras horizontais (`app-bar-list`) | uma série | | Lista ordenada; nome e valor escritos (o valor não depende de hover); ponta de 4 px, base reta |
+
+### Cores de gráfico
+
+Uma série por gráfico, sem legenda (o título diz o que é). Validada com o validador de paleta da visualização de dados (faixa de luminosidade, croma e contraste de elemento gráfico).
+
+| Token | Claro | Escuro | Contraste com a superfície |
+|---|---|---|---|
+| `--mb-chart-series` | `#4338ca` sobre `#ffffff` | `#818cf8` sobre `#111827` | acima de 3:1 nos dois (elemento gráfico) |
+
+O índigo de texto do tema escuro (`#a5b4fc`) fica fora da faixa de luminosidade para marcas de gráfico; por isso o gráfico usa um tom abaixo.
 
 ## Padrões
 

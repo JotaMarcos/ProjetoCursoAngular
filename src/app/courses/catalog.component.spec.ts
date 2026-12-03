@@ -61,6 +61,18 @@ describe('CatalogComponent', () => {
     expect(root.querySelector('[role="status"]')!.textContent!.trim()).toBe('2 cursos encontrados.');
   });
 
+  it('curso no formato antigo da API (sem alunos, nível e categoria) ainda mostra nome e preço', () => {
+    const { fixture, root } = setup();
+    const legacy = { id: 9, name: 'Angular: CLI', description: 'd', price: 12.99, rating: 3, duration: 120, code: 'XLF-1212', releaseDate: null, imageUrl: '/a.png' };
+    service.search.mockReturnValue(of(page([legacy as unknown as Course])));
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+    const card = root.querySelector('app-course-card')!.textContent!;
+    expect(card).toContain('Angular: CLI');
+    expect(card).toMatch(/12[.,]99/);
+    expect(card).toContain('Seja o primeiro aluno');
+  });
+
   it('categoria escolhida vai para a consulta e para a URL, com estado anunciado', () => {
     const { fixture, root, navigate } = setup();
     const design = Array.from(root.querySelectorAll<HTMLButtonElement>('.mb-chip')).find(chip => chip.textContent!.includes('Design'))!;

@@ -439,6 +439,172 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   }
 }
 
+/* Barras de progresso na cor da ação principal (índigo), não no azul padrão do Bootstrap */
+.progress {
+  --bs-progress-bar-bg: var(--mb-brand-indigo);
+  --bs-progress-bg: var(--mb-surface-sunken);
+}
+
+/* Painéis: indicadores (stat tiles) */
+.mb-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  height: 100%;
+  padding: 1rem 1.125rem;
+  background: var(--mb-surface-raised);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius);
+  box-shadow: var(--mb-shadow-sm);
+  color: var(--mb-text);
+  text-decoration: none;
+}
+
+a.mb-stat-link:hover,
+a.mb-stat-link:focus-visible {
+  border-color: var(--mb-brand-indigo);
+  color: var(--mb-text);
+}
+
+.mb-stat-label {
+  color: var(--mb-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mb-stat-value {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-stat-note {
+  color: var(--mb-text-muted);
+  font-size: 0.8125rem;
+}
+
+.mb-eyebrow-muted {
+  color: var(--mb-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mb-progress-thin {
+  height: 0.5rem;
+}
+
+/* Gráficos: uma série, marca em índigo validada (escala dataviz: claro #4338ca, escuro #818cf8),
+   grade em linha fina recessiva; textos sempre nas cores de texto, nunca na cor da série. */
+:root,
+[data-bs-theme='light'] {
+  --mb-chart-series: #4338ca;
+}
+
+[data-bs-theme='dark'] {
+  --mb-chart-series: #818cf8;
+}
+
+.mb-chart-readout {
+  min-height: 1.5rem;
+  margin-bottom: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-chart-plot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+}
+
+.mb-chart-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 10rem;
+  color: var(--mb-text-muted);
+  font-size: 0.75rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-chart-svg {
+  display: block;
+  width: 100%;
+  height: 10rem;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: var(--mb-radius-sm);
+}
+
+.mb-chart-svg:focus-visible {
+  outline: 3px solid var(--mb-brand-indigo);
+  outline-offset: 3px;
+}
+
+.mb-chart-grid {
+  stroke: var(--mb-border);
+  stroke-width: 1;
+}
+
+.mb-chart-bar {
+  fill: var(--mb-chart-series);
+  opacity: 0.85;
+}
+
+.mb-chart-bar.is-active {
+  opacity: 1;
+}
+
+.mb-chart-hover {
+  fill: var(--mb-brand-indigo-soft);
+  opacity: 0.6;
+}
+
+.mb-chart-xaxis {
+  position: relative;
+  height: 1.25rem;
+  margin-left: 2rem;
+  color: var(--mb-text-muted);
+  font-size: 0.75rem;
+}
+
+.mb-chart-xaxis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.mb-chart-xaxis span:first-child {
+  transform: none;
+}
+
+.mb-chart-xaxis span:last-child {
+  transform: translateX(-100%);
+}
+
+.mb-chart-table {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.mb-bar-track {
+  height: 0.5rem;
+  margin-top: 0.25rem;
+  background: var(--mb-surface-sunken);
+  border-radius: 999px;
+}
+
+/* Ponta arredondada de 4 px, base reta (marca cresce da linha de base) */
+.mb-bar-fill {
+  height: 100%;
+  min-width: 2px;
+  background: var(--mb-chart-series);
+  border-radius: 0 4px 4px 0;
+}
+
 /* Selo de destaque (educação) */
 .mb-badge-amber {
   background: var(--mb-brand-amber-soft);

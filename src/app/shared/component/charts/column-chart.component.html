@@ -1,0 +1,48 @@
+<figure class="mb-chart mb-0">
+  <p class="mb-chart-readout" aria-live="polite">
+    @if (active >= 0) {
+      <span class="text-body-secondary">{{ shortDate(points[active]!.date) }}:&nbsp;</span><strong>{{ describe(active).split(': ')[1] }}</strong>
+    }
+  </p>
+  <div class="mb-chart-plot">
+    <div class="mb-chart-axis" aria-hidden="true">
+      @for (line of gridLines().slice().reverse(); track line) {
+        <span>{{ line | number: '1.0-1' }}</span>
+      }
+    </div>
+    <!-- Um alvo só: o ponteiro escolhe o dia mais próximo; as setas, Home e End também. -->
+    <svg #svg class="mb-chart-svg" [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="none"
+      tabindex="0" role="img" [attr.aria-label]="label + '. Total no período: ' + total + '. Use as setas para ver cada dia.'"
+      (pointermove)="onPointer($event)" (pointerdown)="onPointer($event)" (keydown)="onKey($event)">
+      @for (line of gridLines(); track line) {
+        <line class="mb-chart-grid" x1="0" [attr.x2]="width" [attr.y1]="y(line)" [attr.y2]="y(line)" vector-effect="non-scaling-stroke" />
+      }
+      @if (active >= 0) {
+        <rect class="mb-chart-hover" [attr.x]="active * 28" y="0" width="28" [attr.height]="height" />
+      }
+      @for (point of points; track point.date; let index = $index) {
+        <path class="mb-chart-bar" [class.is-active]="index === active" [attr.d]="barPath(index)" />
+      }
+    </svg>
+  </div>
+  <div class="mb-chart-xaxis" aria-hidden="true">
+    @for (index of xTicks; track index) {
+      <span [style.left.%]="(xCenter(index) / width) * 100">{{ shortDate(points[index]!.date) }}</span>
+    }
+  </div>
+  <figcaption class="visually-hidden">{{ label }}</figcaption>
+  <details class="mt-2 small">
+    <summary>Ver os dados em tabela</summary>
+    <div class="table-responsive mb-chart-table">
+      <table class="table table-sm mb-0">
+        <caption class="visually-hidden">{{ label }}</caption>
+        <thead><tr><th scope="col">Dia</th><th scope="col" class="text-end">{{ unit[1] | titlecase }}</th></tr></thead>
+        <tbody>
+          @for (point of points; track point.date) {
+            <tr><td>{{ shortDate(point.date) }}</td><td class="text-end">{{ point.value }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

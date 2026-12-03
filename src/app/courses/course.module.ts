@@ -7,7 +7,7 @@ import { canEditCourses, requireUser } from '../auth/auth.guard';
 import { AppPipeModule } from '../pipe/app-pipe.modules';
 import { StarModule } from '../shared/component/star/star.module';
 import { CatalogComponent } from './catalog.component';
-import { CourseCardComponent } from './course-card.component';
+import { CourseCardModule } from './course-card.module';
 import { CourseDetailComponent } from './course-detail.component';
 import { CourseInfoComponent } from './course-info.component';
 import { CourseListComponent } from './course-list.component';
@@ -16,7 +16,6 @@ import { MyCoursesComponent } from './my-courses.component';
 @NgModule({
   declarations: [
     CatalogComponent,
-    CourseCardComponent,
     CourseDetailComponent,
     CourseListComponent,
     CourseInfoComponent,
@@ -27,6 +26,7 @@ import { MyCoursesComponent } from './my-courses.component';
     FormsModule,
     StarModule,
     AppPipeModule,
+    CourseCardModule,
     RouterModule.forChild([
       { path: 'courses', component: CatalogComponent, title: 'Cursos · Master Bareh' },
       { path: 'courses/:id', component: CourseDetailComponent, title: 'Curso · Master Bareh' },
@@ -35,7 +35,6 @@ import { MyCoursesComponent } from './my-courses.component';
       { path: 'course/new', component: CourseInfoComponent, canActivate: [canEditCourses], title: 'Cadastrar curso · Master Bareh' },
       { path: 'course/info/:id', component: CourseInfoComponent, canActivate: [canEditCourses], title: 'Editar curso · Master Bareh' }
     ])
-  ],
-  exports: [CourseCardComponent]
+  ]
 })
 export class CourseModule {}

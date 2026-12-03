@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { EnrollmentService } from '../../src/modules/courses/application/enrollment-service.js';
 import type { EnrollmentRepository } from '../../src/modules/courses/application/ports.js';
 import { courseNotFound, type Course } from '../../src/modules/courses/domain/course.js';
-import { isCompleted, type Enrollment } from '../../src/modules/courses/domain/enrollment.js';
+import { isCompleted, summarize, type Enrollment } from '../../src/modules/courses/domain/enrollment.js';
 import type { Actor } from '../../src/shared/actor.js';
 
 const course = (id: number): Course => ({
@@ -34,6 +34,7 @@ class InMemoryEnrollments implements EnrollmentRepository {
     return item;
   }
   async cancel(userId: number, courseId: number) { return this.items.delete(this.key(userId, courseId)); }
+  async recommend() { return [course(3)]; }
 }
 
 describe('EnrollmentService', () => {
@@ -75,5 +76,26 @@ describe('EnrollmentService', () => {
     await service.enroll(1, maria);
     await service.cancel(1, maria);
     expect(await service.mine(maria)).toEqual([]);
+  });
+});
+
+describe('summarize (painel do aluno)', () => {
+  const item = (id: number, progress: number): Enrollment => ({ course: course(id), progress, enrolledAt: new Date(), completedAt: null });
+
+  test('sem matrículas: zeros e só as recomendações', () => {
+    expect(summarize([], [course(3)])).toEqual({ inProgress: 0, completed: 0, averageProgress: 0, continueWith: null, recommendations: [course(3)] });
+  });
+
+  test('conta andamento e concluídos, arredonda a média e continua pelo mais recente em andamento', () => {
+    const summary = summarize([item(1, 100), item(2, 35), item(3, 0)], []);
+    expect(summary).toMatchObject({ inProgress: 2, completed: 1, averageProgress: 45 });
+    expect(summary.continueWith?.course.id).toBe(2);
+  });
+
+  test('pelo serviço, junta matrículas e recomendações da pessoa', async () => {
+    const repository = new InMemoryEnrollments();
+    const service = new EnrollmentService(repository);
+    await service.enroll(1, { userId: 7, requestId: null });
+    expect(await service.summary({ userId: 7, requestId: null })).toMatchObject({ inProgress: 1, recommendations: [{ id: 3 }] });
   });
 });
