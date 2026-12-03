@@ -11,9 +11,9 @@ services:
     region: virginia
     healthCheckPath: /api/health/ready
     autoDeployTrigger: commit
-    # O plano free não tem pre-deploy: as migrations (e o admin inicial) rodam antes da API subir.
-    # Se o setup falhar, a API não sobe e o deploy falha.
-    dockerCommand: sh -c "node dist/cli/setup.js && exec node dist/main.js"
+    # O plano free não tem pre-deploy: start.js roda as migrations (e o admin inicial) e só então
+    # sobe a API. Comando único, sem shell. Se o setup falhar, a API não sobe e o deploy falha.
+    dockerCommand: node dist/cli/start.js
     envVars:
       - key: DATABASE_URL
         fromDatabase:
