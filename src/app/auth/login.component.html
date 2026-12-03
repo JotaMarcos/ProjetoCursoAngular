@@ -1,35 +1,70 @@
-<div class="row justify-content-center">
-  <div class="col-sm-10 col-md-7 col-lg-5 col-xl-4 mb-surface p-4 p-md-5">
+<div class="mb-auth">
+  <section class="mb-auth-panel mb-surface" aria-labelledby="titulo-entrar">
     <span class="mb-brand-mark mb-3" aria-hidden="true"><span class="fa-solid fa-graduation-cap"></span></span>
-    <h1 class="h3 mb-3">Entrar</h1>
-    <p class="text-body-secondary">Acesso para quem cadastra e edita cursos. A lista de cursos é pública.</p>
+    <h1 id="titulo-entrar" class="h3 mb-2">Entrar</h1>
+    <p class="text-body-secondary mb-4">Use seu e-mail ou seu nome de usuário. Para ver os cursos, não precisa entrar.</p>
 
-    @if (errorMessage) {
-      <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
-    }
+    <div aria-live="assertive">
+      @if (errorMessage) {
+        <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+      }
+    </div>
 
-    <form #loginForm="ngForm" (ngSubmit)="submit()" novalidate>
+    <form #loginForm="ngForm" (ngSubmit)="loginForm.valid && submit()" novalidate>
       <div class="mb-3">
-        <label for="email" class="form-label">E-mail</label>
-        <input id="email" name="email" type="email" class="form-control" [(ngModel)]="email" #emailField="ngModel"
-          required email autocomplete="username"
-          [class.is-invalid]="emailField.invalid && emailField.touched"
-          aria-describedby="email-erro">
-        <div id="email-erro" class="invalid-feedback">Informe um e-mail válido.</div>
+        <label for="login" class="form-label">E-mail ou nome de usuário</label>
+        <input id="login" name="login" type="text" class="form-control form-control-lg" [(ngModel)]="login" #loginField="ngModel"
+          required autocomplete="username" autocapitalize="none" spellcheck="false"
+          [class.is-invalid]="loginField.invalid && (loginField.touched || loginForm.submitted)"
+          aria-describedby="login-erro">
+        <div id="login-erro" class="invalid-feedback">Informe seu e-mail ou nome de usuário.</div>
       </div>
 
       <div class="mb-3">
         <label for="password" class="form-label">Senha</label>
-        <input id="password" name="password" type="password" class="form-control" [(ngModel)]="password" #passwordField="ngModel"
-          required autocomplete="current-password"
-          [class.is-invalid]="passwordField.invalid && passwordField.touched"
-          aria-describedby="senha-erro">
-        <div id="senha-erro" class="invalid-feedback">Informe a senha.</div>
+        <div class="input-group has-validation">
+          <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" class="form-control form-control-lg"
+            [(ngModel)]="password" #passwordField="ngModel" required autocomplete="current-password"
+            (keyup)="checkCapsLock($event)" (keydown)="checkCapsLock($event)"
+            [class.is-invalid]="passwordField.invalid && (passwordField.touched || loginForm.submitted)"
+            aria-describedby="senha-erro senha-caps">
+          <button type="button" class="btn btn-outline-secondary mb-password-toggle" (click)="showPassword = !showPassword"
+            aria-controls="password" [attr.aria-pressed]="showPassword">
+            <span class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword" aria-hidden="true"></span>
+            {{ showPassword ? 'Ocultar' : 'Mostrar' }}<span class="visually-hidden"> senha</span>
+          </button>
+          <div id="senha-erro" class="invalid-feedback">Informe a senha.</div>
+        </div>
+        <div id="senha-caps" class="form-text" aria-live="polite">
+          @if (capsLock) {
+            <span class="mb-text-warning"><span class="fa-solid fa-triangle-exclamation" aria-hidden="true"></span> Caps Lock ligado: a senha diferencia maiúsculas.</span>
+          }
+        </div>
       </div>
 
-      <button type="submit" class="btn btn-primary w-100" [disabled]="loginForm.invalid || submitting">
-        {{ submitting ? 'Entrando...' : 'Entrar' }}
+      <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="submitting">
+        @if (submitting) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Entrando...
+        } @else {
+          Entrar
+        }
       </button>
     </form>
-  </div>
+
+    @if (options$ | async; as options) {
+      @if (options.demo) {
+        <div class="mb-auth-divider" role="presentation"><span>ou</span></div>
+        <button type="button" class="btn btn-outline-primary btn-lg w-100" (click)="tryDemo()" [disabled]="submitting"
+          aria-describedby="demo-ajuda">
+          <span class="fa-solid fa-user-graduate me-2" aria-hidden="true"></span>Experimentar como aluno
+        </button>
+        <p id="demo-ajuda" class="form-text text-center mt-2 mb-0">Conta de demonstração, sem cadastro e sem senha.</p>
+      }
+      @if (options.registration) {
+        <p class="text-center mt-4 mb-0">
+          Ainda não tem conta? <a [routerLink]="['/cadastro']" [queryParamsHandling]="'preserve'" class="fw-semibold">Criar conta grátis</a>
+        </p>
+      }
+    }
+  </section>
 </div>

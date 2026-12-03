@@ -12,27 +12,38 @@
 <section class="card mb-4" aria-labelledby="novo-usuario">
   <div class="card-body">
     <h2 id="novo-usuario" class="h5 card-title">Novo usuário</h2>
+    <p class="small text-body-secondary">Alunos também podem criar a própria conta em "Criar conta". Todos os campos são obrigatórios.</p>
     <form #createForm="ngForm" (ngSubmit)="create(createForm)" class="row g-3 align-items-end" novalidate>
-      <div class="col-md-5">
-        <label for="new-email" class="form-label">E-mail</label>
-        <input id="new-email" name="email" type="email" class="form-control" [(ngModel)]="newUser.email"
-          required email autocomplete="off">
+      <div class="col-md-6 col-xl-3">
+        <label for="new-name" class="form-label">Nome</label>
+        <input id="new-name" name="name" type="text" class="form-control" [(ngModel)]="newUser.name" required minlength="2" maxlength="100" autocomplete="off">
       </div>
-      <div class="col-md-4">
+      <div class="col-md-6 col-xl-3">
+        <label for="new-username" class="form-label">Nome de usuário</label>
+        <input id="new-username" name="username" type="text" class="form-control" [(ngModel)]="newUser.username" required
+          [pattern]="usernamePattern" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="usuario-ajuda">
+        <div id="usuario-ajuda" class="form-text">Minúsculas, números e hífen.</div>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <label for="new-email" class="form-label">E-mail</label>
+        <input id="new-email" name="email" type="email" class="form-control" [(ngModel)]="newUser.email" required email autocomplete="off">
+      </div>
+      <div class="col-md-6 col-xl-3">
         <label for="new-password" class="form-label">Senha inicial</label>
         <input id="new-password" name="password" type="password" class="form-control" [(ngModel)]="newUser.password"
           required [minlength]="passwordMinLength" autocomplete="new-password" aria-describedby="senha-ajuda">
         <div id="senha-ajuda" class="form-text">Mínimo de {{ passwordMinLength }} caracteres.</div>
       </div>
-      <div class="col-md-2">
+      <div class="col-sm-6 col-md-4 col-xl-3">
         <label for="new-role" class="form-label">Perfil</label>
         <select id="new-role" name="role" class="form-select" [(ngModel)]="newUser.role">
-          <option value="editor">{{ roleLabel('editor') }}</option>
-          <option value="admin">{{ roleLabel('admin') }}</option>
+          @for (role of roles; track role) {
+            <option [value]="role">{{ roleLabel(role) }}</option>
+          }
         </select>
       </div>
-      <div class="col-md-1 d-grid">
-        <button type="submit" class="btn btn-success" [disabled]="createForm.invalid">Criar</button>
+      <div class="col-sm-6 col-md-3 col-xl-2 d-grid">
+        <button type="submit" class="btn btn-success" [disabled]="createForm.invalid">Criar usuário</button>
       </div>
     </form>
   </div>
@@ -43,6 +54,7 @@
     <caption class="visually-hidden">Usuários cadastrados</caption>
     <thead>
       <tr>
+        <th scope="col">Nome</th>
         <th scope="col">E-mail</th>
         <th scope="col">Perfil</th>
         <th scope="col">Situação</th>
@@ -50,12 +62,32 @@
       </tr>
     </thead>
     <tbody>
-      @for (user of users; track user) {
+      @for (user of users; track user.id) {
         <tr>
-          <td>{{ user.email }} @if (isSelf(user)) {
-            <span class="badge text-bg-secondary">você</span>
-          }</td>
-          <td>{{ roleLabel(user.role) }}</td>
+          <td>
+            {{ user.name }}
+            @if (isSelf(user)) {
+              <span class="badge text-bg-secondary">você</span>
+            }
+            @if (user.demo) {
+              <span class="badge mb-badge-amber">demonstração</span>
+            }
+            <div class="small text-body-secondary">&#64;{{ user.username }}</div>
+          </td>
+          <td class="text-break">{{ user.email }}</td>
+          <td>
+            @if (isSelf(user) || user.demo) {
+              {{ roleLabel(user.role) }}
+            } @else {
+              <label [for]="'role-' + user.id" class="visually-hidden">Perfil de {{ user.name }}</label>
+              <select [id]="'role-' + user.id" class="form-select form-select-sm w-auto" [ngModel]="user.role"
+                (ngModelChange)="changeRole(user, $event)">
+                @for (role of roles; track role) {
+                  <option [value]="role">{{ roleLabel(role) }}</option>
+                }
+              </select>
+            }
+          </td>
           <td>
             <span class="badge" [class.text-bg-success]="user.active" [class.text-bg-danger]="!user.active">
               {{ user.active ? 'Ativo' : 'Desativado' }}
@@ -64,19 +96,20 @@
           <td>
             @if (resettingId !== user.id) {
               <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startReset(user)">Redefinir senha</button>
-                @if (!isSelf(user)) {
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="toggleRole(user)">
-                    {{ user.role === 'admin' ? 'Tornar editor' : 'Tornar administrador' }}
+                @if (!user.demo) {
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="startReset(user)">
+                    Redefinir senha<span class="visually-hidden"> de {{ user.name }}</span>
                   </button>
+                }
+                @if (!isSelf(user)) {
                   <button type="button" class="btn btn-sm" [class.btn-outline-danger]="user.active" [class.btn-outline-success]="!user.active" (click)="toggleActive(user)">
-                    {{ user.active ? 'Desativar' : 'Reativar' }}
+                    {{ user.active ? 'Desativar' : 'Reativar' }}<span class="visually-hidden"> {{ user.name }}</span>
                   </button>
                 }
               </div>
             } @else {
               <form #passwordForm="ngForm" (ngSubmit)="saveReset(user)" class="d-flex flex-wrap gap-2" novalidate>
-                <label [for]="'reset-' + user.id" class="visually-hidden">Nova senha de {{ user.email }}</label>
+                <label [for]="'reset-' + user.id" class="visually-hidden">Nova senha de {{ user.name }}</label>
                 <input [id]="'reset-' + user.id" name="password" type="password" class="form-control form-control-sm w-auto"
                   [(ngModel)]="newPassword" required [minlength]="passwordMinLength" autocomplete="new-password"
                   placeholder="Nova senha ({{ passwordMinLength }}+ caracteres)">

@@ -18,7 +18,7 @@ describe('authInterceptor', () => {
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    TestBed.inject(AuthService).user.set({ id: 2, email: 'editor@cursos.test', role: 'editor', active: true });
+    TestBed.inject(AuthService).user.set({ id: 2, username: 'editor', name: 'Editora', email: 'editor@cursos.test', role: 'editor', active: true, demo: false });
   });
 
   it('401 numa chamada comum: limpa o usuário e leva ao login', () => {

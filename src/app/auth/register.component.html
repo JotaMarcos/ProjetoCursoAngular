@@ -1,0 +1,77 @@
+<div class="mb-auth">
+  <section class="mb-auth-panel mb-surface" aria-labelledby="titulo-cadastro">
+    <span class="mb-brand-mark mb-3" aria-hidden="true"><span class="fa-solid fa-user-plus"></span></span>
+    <h1 id="titulo-cadastro" class="h3 mb-2">Criar conta de aluno</h1>
+    <p class="text-body-secondary mb-4">É grátis e leva menos de um minuto. Serve qualquer e-mail: Gmail, Outlook, Hotmail ou outro.</p>
+
+    <div aria-live="assertive">
+      @if (errorMessage) {
+        <div class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+      }
+    </div>
+
+    <p class="small text-body-secondary">Todos os campos são obrigatórios.</p>
+
+    <form #form="ngForm" (ngSubmit)="form.valid && submit()" novalidate>
+      <div class="mb-3">
+        <label for="name" class="form-label">Seu nome</label>
+        <input id="name" name="name" type="text" class="form-control form-control-lg" [ngModel]="data.name" (ngModelChange)="onNameChange($event)"
+          #nameField="ngModel" required minlength="2" maxlength="100" autocomplete="name"
+          [class.is-invalid]="nameField.invalid && (nameField.touched || form.submitted)" aria-describedby="nome-erro">
+        <div id="nome-erro" class="invalid-feedback">Informe seu nome.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="email" class="form-label">E-mail</label>
+        <input id="email" name="email" type="email" inputmode="email" class="form-control form-control-lg" [(ngModel)]="data.email"
+          #emailField="ngModel" required email maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"
+          [class.is-invalid]="emailField.invalid && (emailField.touched || form.submitted)" aria-describedby="email-ajuda email-erro">
+        <div id="email-ajuda" class="form-text">Exemplo: maria@gmail.com. Fica guardado de forma cifrada.</div>
+        <div id="email-erro" class="invalid-feedback">Informe um e-mail válido, por exemplo maria&#64;gmail.com.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="username" class="form-label">Nome de usuário</label>
+        <input id="username" name="username" type="text" class="form-control form-control-lg" [ngModel]="data.username"
+          (ngModelChange)="onUsernameChange($event)" #usernameField="ngModel" required [pattern]="usernamePattern" maxlength="40"
+          autocomplete="username" autocapitalize="none" spellcheck="false"
+          [class.is-invalid]="usernameField.invalid && (usernameField.touched || form.submitted)" aria-describedby="usuario-ajuda usuario-erro">
+        <div id="usuario-ajuda" class="form-text">Também serve para entrar. Letras minúsculas sem acento, números e hífen.</div>
+        <div id="usuario-erro" class="invalid-feedback">Use de 3 a 40 letras minúsculas, números ou hífen, sem hífen no começo ou no fim.</div>
+      </div>
+
+      <div class="mb-4">
+        <label for="new-password" class="form-label">Crie uma senha</label>
+        <div class="input-group has-validation">
+          <input id="new-password" name="password" [type]="showPassword ? 'text' : 'password'" class="form-control form-control-lg"
+            [(ngModel)]="data.password" #passwordField="ngModel" required [minlength]="passwordMinLength" maxlength="200" autocomplete="new-password"
+            [class.is-invalid]="passwordField.invalid && (passwordField.touched || form.submitted)" aria-describedby="senha-ajuda">
+          <button type="button" class="btn btn-outline-secondary mb-password-toggle" (click)="showPassword = !showPassword"
+            aria-controls="new-password" [attr.aria-pressed]="showPassword">
+            <span class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword" aria-hidden="true"></span>
+            {{ showPassword ? 'Ocultar' : 'Mostrar' }}<span class="visually-hidden"> senha</span>
+          </button>
+        </div>
+        <div id="senha-ajuda" class="form-text" aria-live="polite">
+          @if (missingCharacters > 0) {
+            Mínimo de {{ passwordMinLength }} caracteres. Faltam {{ missingCharacters }}. Dica: uma frase curta é fácil de lembrar.
+          } @else {
+            <span class="mb-text-success"><span class="fa-solid fa-check" aria-hidden="true"></span> Tamanho da senha ok.</span>
+          }
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="submitting">
+        @if (submitting) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Criando a conta...
+        } @else {
+          Criar conta
+        }
+      </button>
+    </form>
+
+    <p class="text-center mt-4 mb-0">
+      Já tem conta? <a [routerLink]="['/login']" [queryParamsHandling]="'preserve'" class="fw-semibold">Entrar</a>
+    </p>
+  </section>
+</div>

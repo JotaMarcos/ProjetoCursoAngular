@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { finalize, firstValueFrom, Observable, tap } from 'rxjs';
+import { catchError, finalize, firstValueFrom, Observable, of, shareReplay, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { User } from './user';
+import { AuthOptions, Registration, User } from './user';
 
 /**
  * Estado do usuário logado. A sessão fica num cookie HttpOnly que o JavaScript não lê:
@@ -16,10 +16,12 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/auth`;
   private loaded?: Promise<void>;
+  private options$?: Observable<AuthOptions>;
 
   readonly user = signal<User | null>(null);
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
-  readonly canEditCourses = computed(() => this.user() !== null);
+  readonly isStudent = computed(() => this.user()?.role === 'student');
+  readonly canEditCourses = computed(() => this.user()?.role === 'admin' || this.user()?.role === 'editor');
   readonly canDeleteCourses = this.isAdmin;
 
   /** Consulta a sessão atual uma única vez; os guards aguardam esta promessa. */
@@ -31,13 +33,27 @@ export class AuthService {
     return this.loaded;
   }
 
-  login(email: string, password: string): Observable<User> {
-    return this.http.post<User>(`${this.url}/login`, { email, password }).pipe(
-      tap(user => {
-        this.user.set(user);
-        this.loaded = Promise.resolve();
-      })
+  /** Recursos da tela de entrada; se a API não responder, mostra só o essencial. */
+  options(): Observable<AuthOptions> {
+    this.options$ ??= this.http.get<AuthOptions>(`${this.url}/options`).pipe(
+      catchError(() => of({ registration: true, demo: false })),
+      shareReplay(1)
     );
+    return this.options$;
+  }
+
+  /** login: e-mail ou nome de usuário. */
+  login(login: string, password: string): Observable<User> {
+    return this.http.post<User>(`${this.url}/login`, { login, password }).pipe(tap(user => this.signedIn(user)));
+  }
+
+  register(data: Registration): Observable<User> {
+    return this.http.post<User>(`${this.url}/register`, data).pipe(tap(user => this.signedIn(user)));
+  }
+
+  /** Entra na conta de demonstração do aluno, sem digitar senha. */
+  loginDemo(): Observable<User> {
+    return this.http.post<User>(`${this.url}/demo`, null).pipe(tap(user => this.signedIn(user)));
   }
 
   logout(): Observable<void> {
@@ -47,6 +63,11 @@ export class AuthService {
   /** Sessão vencida ou revogada no servidor. */
   clear(): void {
     this.user.set(null);
+    this.loaded = Promise.resolve();
+  }
+
+  private signedIn(user: User): void {
+    this.user.set(user);
     this.loaded = Promise.resolve();
   }
 }

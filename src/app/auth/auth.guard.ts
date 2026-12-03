@@ -19,7 +19,14 @@ export function requireUser(check: (user: User) => boolean = () => true): CanAct
   };
 }
 
-export const canEditCourses = requireUser();
+export const canEditCourses = requireUser(user => user.role === 'admin' || user.role === 'editor');
+/** Telas de entrada e cadastro: quem já entrou volta para a lista. */
+export const isGuest: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.ensureLoaded();
+  return auth.user() ? router.createUrlTree(['/courses']) : true;
+};
 export const isAdmin = requireUser(user => user.role === 'admin');
 
 /** Aceita só caminhos internos: evita redirecionar para outro site após o login (CWE-601). */

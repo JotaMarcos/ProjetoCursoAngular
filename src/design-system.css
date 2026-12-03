@@ -259,6 +259,51 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   text-transform: uppercase;
 }
 
+/* Entrada e cadastro: um painel central, largo o bastante para campos grandes no celular */
+.mb-auth {
+  display: grid;
+  justify-items: center;
+  padding-block: clamp(0.5rem, 3vw, 2rem);
+}
+
+.mb-auth-panel {
+  width: 100%;
+  max-width: 28rem;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+/* Separador "ou" entre a entrada com senha e as alternativas (demo, provedores) */
+.mb-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+  color: var(--mb-text-muted);
+  font-size: 0.875rem;
+}
+
+.mb-auth-divider::before,
+.mb-auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--mb-border);
+}
+
+/* Mostrar ou ocultar senha: texto visível, não só ícone, e área de toque de 44 px (WCAG 2.5.8) */
+.mb-password-toggle {
+  min-width: 6.5rem;
+  min-height: 2.75rem;
+  border-color: var(--bs-border-color);
+}
+
+.mb-text-warning {
+  color: var(--mb-brand-amber-text);
+}
+
+.mb-text-success {
+  color: var(--mb-brand-teal);
+}
+
 /* Selo de destaque (educação) */
 .mb-badge-amber {
   background: var(--mb-brand-amber-soft);

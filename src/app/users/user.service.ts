@@ -4,7 +4,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Role, User } from '../auth/user';
+import { Registration, Role, User } from '../auth/user';
 
 export interface UserChanges {
   role?: Role;
@@ -21,8 +21,8 @@ export class UserService {
     return this.http.get<User[]>(this.url);
   }
 
-  create(email: string, password: string, role: Role): Observable<User> {
-    return this.http.post<User>(this.url, { email, password, role });
+  create(user: Registration & { role: Role }): Observable<User> {
+    return this.http.post<User>(this.url, user);
   }
 
   update(id: number, changes: UserChanges): Observable<User> {

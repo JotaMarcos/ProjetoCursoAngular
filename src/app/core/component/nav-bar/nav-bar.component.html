@@ -26,7 +26,8 @@
         @if (auth.user(); as user) {
           <li class="nav-item">
             <span class="navbar-text me-lg-3">
-              {{ user.email }} <span class="badge text-bg-secondary">{{ roleLabel(user.role) }}</span>
+              <span class="fa-solid fa-circle-user me-1" aria-hidden="true"></span>Olá, {{ firstName(user) }}
+              <span class="badge text-bg-secondary">{{ user.demo ? 'Aluno (demonstração)' : roleLabel(user.role) }}</span>
             </span>
           </li>
           <li class="nav-item">
@@ -35,6 +36,9 @@
         } @else {
           <li class="nav-item">
             <a [routerLink]="['/login']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">Entrar</a>
+          </li>
+          <li class="nav-item ms-lg-2">
+            <a [routerLink]="['/cadastro']" class="btn btn-light btn-sm my-2 my-lg-0" (click)="collapsed = true">Criar conta</a>
           </li>
         }
       </ul>
