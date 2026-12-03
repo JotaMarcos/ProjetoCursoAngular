@@ -203,17 +203,16 @@ npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api p
 
 ### Opção C: homologação no Netlify (front) e no Render (API e banco)
 
-Decisão e limites na [ADR 0018](docs/adr/0018-homologacao-no-netlify-e-render.md). Configuração versionada em [`render.yaml`](render.yaml) e [`netlify.toml`](netlify.toml).
+Decisão e limites na [ADR 0018](docs/adr/0018-homologacao-no-netlify-e-render.md). Toda a configuração está versionada: [`render.yaml`](render.yaml) (API, PostgreSQL 18, comandos e variáveis) e [`netlify.toml`](netlify.toml) (build, Node, proxy de `/api` e cabeçalhos de segurança).
 
-1. **Render:** no painel, *New > Blueprint*, escolha este repositório. O Render lê o `render.yaml`, cria o PostgreSQL 18 e a API, e pede três valores:
-   - `ALLOWED_ORIGINS`: o domínio que o Netlify dará ao site, sem `https://` (ex.: `master-bareh.netlify.app`). Se ainda não souber, preencha depois do passo 2 e faça *Manual Deploy*.
-   - `ADMIN_EMAIL` e `ADMIN_PASSWORD` (12+ caracteres): o primeiro administrador.
-2. **Netlify:** *Add new site > Import an existing project*, escolha este repositório. Build, pasta publicada, Node e proxy já vêm do `netlify.toml`.
-3. Se o Render der à API um endereço diferente de `master-bareh-api.onrender.com`, troque o `to` do proxy no `netlify.toml`.
-4. Valide pelo endereço do Netlify (a primeira chamada pode levar cerca de 1 minuto, porque a API gratuita hiberna):
+1. **Render:** *New > Blueprint*, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e cria o banco `master-bareh-db` e o serviço `master-bareh` (endereço `https://master-bareh.onrender.com`). Pede só `ADMIN_EMAIL` e `ADMIN_PASSWORD` (12+ caracteres), que não ficam no repositório. Daí em diante, cada commit na `main` publica de novo.
+2. **Netlify:** *Add new site > Import an existing project*, escolha este repositório. Tudo vem do `netlify.toml`; o site fica em `https://master-bareh.netlify.app`.
+3. Valide pelo endereço do Netlify (a primeira chamada pode levar cerca de 1 minuto, porque a API gratuita hiberna):
    ```bash
-   API_URL=https://<seu-site>.netlify.app/api/courses SMOKE_EMAIL=<admin> SMOKE_PASSWORD=<senha> bash scripts/smoke-test.sh
+   API_URL=https://master-bareh.netlify.app/api/courses SMOKE_EMAIL=<admin> SMOKE_PASSWORD=<senha> bash scripts/smoke-test.sh
    ```
+
+> ⚠️ O Render só aplica o `render.yaml` a serviços criados pelo Blueprint. Um serviço criado à mão a partir da raiz roda `npm run start`, que é o `ng serve` (servidor de desenvolvimento do Angular), e estoura os 512 MB do plano gratuito.
 
 > ⚠️ O PostgreSQL gratuito do Render **expira 30 dias após a criação** (14 dias de carência para upgrade) e não tem backup. Use para homologação, não para dados reais.
 

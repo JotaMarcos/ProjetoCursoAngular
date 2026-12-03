@@ -10,11 +10,11 @@
   NODE_VERSION = "24"
 
 # Proxy (status 200): o navegador só fala com o domínio do Netlify, então o cookie de sessão
-# continua de mesma origem. Se o Render der outro endereço ao serviço, troque aqui.
+# continua de mesma origem. Endereço do serviço da API no Render; se mudar, troque aqui.
 # O Netlify encerra o proxy em 26 s; a API responde em menos de 3 s (ADR 0017).
 [[redirects]]
   from = "/api/*"
-  to = "https://master-bareh-api.onrender.com/api/:splat"
+  to = "https://master-bareh.onrender.com/api/:splat"
   status = 200
   force = true
 

@@ -2,7 +2,8 @@
 # Criar pelo painel do Render: New > Blueprint > este repositório. Referência: https://render.com/docs/blueprint-spec
 services:
   - type: web
-    name: master-bareh-api
+    # Endereço: https://master-bareh.onrender.com (o proxy do netlify.toml aponta para ele).
+    name: master-bareh
     runtime: docker
     rootDir: master-bareh-server
     plan: free
@@ -32,10 +33,11 @@ services:
         value: "1"
       - key: IMAGE_SEARCH
         value: "on"
-      # Domínio do site no Netlify, sem https:// (ex.: master-bareh.netlify.app). Pedido ao criar o Blueprint.
+      # Domínio do site no Netlify, que repassa /api para esta API.
       - key: ALLOWED_ORIGINS
-        sync: false
-      # Primeiro administrador; pedidos ao criar o Blueprint. Senha com 12+ caracteres.
+        value: master-bareh.netlify.app
+      # Primeiro administrador. Segredos não ficam no repositório: o Render pede os dois
+      # uma única vez, ao criar o Blueprint. Senha com 12+ caracteres.
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
