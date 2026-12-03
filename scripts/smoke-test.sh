@@ -3,7 +3,7 @@
 # Uso (com a API rodando):  bash scripts/smoke-test.sh
 # Outra URL:                API_URL=http://127.0.0.1:4000/api/courses bash scripts/smoke-test.sh
 # Pelo Nginx (HTTPS local): API_URL=https://localhost:8443/api/courses INSECURE=1 bash scripts/smoke-test.sh
-# Login: usa SMOKE_EMAIL/SMOKE_PASSWORD ou, se ausentes, ADMIN_EMAIL/ADMIN_PASSWORD do .env da raiz.
+# Login (e-mail ou nome de usuário): usa SMOKE_EMAIL/SMOKE_PASSWORD ou, se ausentes, ADMIN_EMAIL/ADMIN_PASSWORD do .env da raiz.
 
 BASE="${API_URL:-http://127.0.0.1:3100/api/courses}"
 API="${BASE%/courses}"
@@ -13,7 +13,8 @@ HEADERS="$(mktemp)"
 JAR="$(mktemp)"
 trap 'rm -f "$BODY" "$HEADERS" "$JAR"' EXIT
 
-env_value() { [ -f .env ] && grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r'; }
+# Aceita valor entre aspas simples ou duplas (como o docker compose), útil para senhas com $ ou #.
+env_value() { [ -f .env ] && grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r' | sed -E "s/^(['\"])(.*)\1$/\2/"; }
 EMAIL="${SMOKE_EMAIL:-$(env_value ADMIN_EMAIL)}"
 PASSWORD="${SMOKE_PASSWORD:-$(env_value ADMIN_PASSWORD)}"
 # Certificado autoassinado do ambiente local.
@@ -62,11 +63,11 @@ if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
   exit 2
 fi
 # JSON montado pelo Node: senha com aspas ou barras não quebra o corpo.
-LOGIN_BODY=$(node -e 'console.log(JSON.stringify({ email: process.argv[1], password: process.argv[2] }))' "$EMAIL" "$PASSWORD")
+LOGIN_BODY=$(node -e 'console.log(JSON.stringify({ login: process.argv[1], password: process.argv[2] }))' "$EMAIL" "$PASSWORD")
 
 echo; echo "${BOLD}0. Autenticação${RESET}"
 expect_status "POST /courses sem login" 401 "$(request POST "" '{"name":"X","description":"d","price":1,"rating":3}')"
-expect_status "login com senha errada" 401 "$(request POST /auth/login "{\"email\":\"$EMAIL\",\"password\":\"senha-errada-123\"}")"
+expect_status "login com senha errada" 401 "$(request POST /auth/login "{\"login\":\"$EMAIL\",\"password\":\"senha-errada-123\"}")"
 expect_status "login do admin" 200 "$(request POST /auth/login "$LOGIN_BODY")"
 cookie=$(grep -i '^set-cookie:' "$HEADERS" | head -1)
 case "$cookie" in *HttpOnly*SameSite=Strict*|*SameSite=Strict*HttpOnly*) ok "cookie de sessão HttpOnly e SameSite=Strict" ;; *) fail "atributos do cookie" "$cookie" ;; esac

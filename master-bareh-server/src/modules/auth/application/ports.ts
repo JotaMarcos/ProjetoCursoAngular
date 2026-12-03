@@ -1,7 +1,7 @@
 import type { Actor } from '../../../shared/actor.js';
 import type { Role, User } from '../domain/user.js';
 
-// Portas: os casos de uso de autenticação não conhecem PostgreSQL nem o algoritmo de hash.
+// Portas: os casos de uso de autenticação não conhecem PostgreSQL, criptografia nem o algoritmo de hash.
 
 export interface UserCredentials extends User {
   passwordHash: string;
@@ -9,25 +9,31 @@ export interface UserCredentials extends User {
 }
 
 export interface NewUser {
+  username: string;
+  name: string;
+  /** Já normalizado (minúsculas); o repositório cifra e indexa. */
   email: string;
   passwordHash: string;
   role: Role;
+  demo?: boolean;
 }
 
 export interface UserChanges {
   role?: Role | undefined;
   active?: boolean | undefined;
   passwordHash?: string | undefined;
+  username?: string | undefined;
 }
 
 export interface UserRepository {
-  findCredentials(email: string): Promise<UserCredentials | null>;
+  /** login: e-mail normalizado ou nome de usuário em minúsculas. */
+  findCredentials(login: string): Promise<UserCredentials | null>;
   findById(id: number): Promise<User | null>;
   list(): Promise<User[]>;
-  /** Lança DomainError "conflict" se o e-mail já existir. actor null: criação pelo setup. */
+  /** Lança DomainError "conflict" se o e-mail ou o nome de usuário já existir. actor null: setup ou cadastro próprio. */
   create(user: NewUser, actor: Actor | null): Promise<User>;
   /** Retorna null se o usuário não existir. */
-  update(id: number, changes: UserChanges, actor: Actor): Promise<User | null>;
+  update(id: number, changes: UserChanges, actor: Actor | null): Promise<User | null>;
   /** Soma uma falha; ao atingir o limite, bloqueia a conta e zera o contador. */
   registerFailedLogin(id: number, maxAttempts: number, lockMinutes: number): Promise<void>;
   clearFailedLogins(id: number): Promise<void>;

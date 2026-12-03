@@ -4,7 +4,7 @@ import { AuthService, hashToken } from '../../src/modules/auth/application/auth-
 import { InMemorySessions, InMemoryUsers, PlainHasher } from './auth-fakes.js';
 
 const PASSWORD = 'senha-correta-123';
-const policy = { sessionTtlHours: 8, maxFailedAttempts: 3, lockMinutes: 15 };
+const policy = { sessionTtlHours: 8, maxFailedAttempts: 3, lockMinutes: 15, demoUsername: 'aluno-demo' };
 
 describe('AuthService', () => {
   let clock: Date;
@@ -21,23 +21,47 @@ describe('AuthService', () => {
     sessions = new InMemorySessions(users);
     hasher = new PlainHasher();
     auth = new AuthService(users, sessions, hasher, policy, () => clock);
-    await users.create({ email: 'editor@cursos.test', role: 'editor', passwordHash: await hasher.hash(PASSWORD) });
+    await users.create({ username: 'editor', name: 'Editora', email: 'editor@cursos.test', role: 'editor', passwordHash: await hasher.hash(PASSWORD) });
   });
 
   test('login válido cria sessão, guarda só o hash do token e não devolve o hash da senha', async () => {
     const { token, user, expiresAt } = await auth.login('editor@cursos.test', PASSWORD);
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(user).toEqual({ id: 1, email: 'editor@cursos.test', role: 'editor', active: true });
+    expect(user).toEqual({ id: 1, username: 'editor', name: 'Editora', email: 'editor@cursos.test', role: 'editor', active: true, demo: false });
     expect(expiresAt.toISOString()).toBe('2026-12-01T20:00:00.000Z');
     expect([...sessions.sessions.keys()]).toEqual([hashToken(token).toString('hex')]);
   });
 
   test.each([
     ['senha errada', 'editor@cursos.test', 'errada-123456'],
-    ['e-mail inexistente', 'ninguem@cursos.test', PASSWORD]
-  ])('%s: mesma mensagem genérica e sempre calcula um hash (tempo parecido)', async (_caso, email, password) => {
-    await expect(auth.login(email, password)).rejects.toMatchObject({ kind: 'unauthorized', message: 'E-mail ou senha inválidos.' });
+    ['e-mail inexistente', 'ninguem@cursos.test', PASSWORD],
+    ['usuário inexistente', 'ninguem', PASSWORD]
+  ])('%s: mesma mensagem genérica e sempre calcula um hash (tempo parecido)', async (_caso, login, password) => {
+    await expect(auth.login(login, password)).rejects.toMatchObject({ kind: 'unauthorized', message: 'Usuário, e-mail ou senha inválidos.' });
     expect(hasher.verifications).toBe(1);
+  });
+
+  test('entra também pelo nome de usuário', async () => {
+    await expect(auth.login('editor', PASSWORD)).resolves.toMatchObject({ user: { id: 1, username: 'editor' } });
+  });
+
+  test('demo: entra sem senha só na conta marcada como demo e ativa', async () => {
+    await expect(auth.loginDemo()).rejects.toMatchObject({ kind: 'not_found' });
+    await users.create({ username: 'aluno-demo', name: 'Demo', email: 'aluno-demo@demo.invalid', role: 'student', demo: true, passwordHash: 'x' });
+    await expect(auth.loginDemo()).resolves.toMatchObject({ user: { username: 'aluno-demo', role: 'student', demo: true } });
+    users.users[1]!.active = false;
+    await expect(auth.loginDemo()).rejects.toMatchObject({ kind: 'not_found' });
+  });
+
+  test('demo desligada (demoUsername null) não cria sessão', async () => {
+    await users.create({ username: 'aluno-demo', name: 'Demo', email: 'aluno-demo@demo.invalid', role: 'student', demo: true, passwordHash: 'x' });
+    const off = new AuthService(users, sessions, hasher, { ...policy, demoUsername: null }, () => clock);
+    await expect(off.loginDemo()).rejects.toMatchObject({ kind: 'not_found' });
+  });
+
+  test('conta comum com o nome da demo não entra sem senha', async () => {
+    await users.create({ username: 'aluno-demo', name: 'Outro', email: 'outro@cursos.test', role: 'student', passwordHash: 'x' });
+    await expect(auth.loginDemo()).rejects.toMatchObject({ kind: 'not_found' });
   });
 
   test('bloqueia após o limite de falhas, mesmo com a senha certa, e libera depois do prazo', async () => {

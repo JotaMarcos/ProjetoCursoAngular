@@ -47,7 +47,7 @@ beforeEach(async () => {
 
 describe('login, sessão e logout', () => {
   test('cookie HttpOnly e SameSite=Strict; /auth/me devolve o usuário sem dados sensíveis', async () => {
-    const response = await call('POST', '/auth/login', { body: { email: 'admin@cursos.test', password: TEST_PASSWORD } });
+    const response = await call('POST', '/auth/login', { body: { login: 'admin@cursos.test', password: TEST_PASSWORD } });
     expect(response.status).toBe(200);
     const cookie = response.headers.get('set-cookie')!;
     expect(cookie).toMatch(/^mb_session=[A-Za-z0-9_-]{43};/);
@@ -56,7 +56,7 @@ describe('login, sessão e logout', () => {
     expect(cookie).toMatch(/Path=\//);
 
     const me = await call('GET', '/auth/me', { cookie: cookie.split(';')[0] });
-    expect(await me.json()).toEqual({ id: 1, email: 'admin@cursos.test', role: 'admin', active: true });
+    expect(await me.json()).toEqual({ id: 1, username: 'admin', name: 'Nome de admin', email: 'admin@cursos.test', role: 'admin', active: true, demo: false });
   });
 
   test('o banco guarda só o hash do token, nunca o token', async () => {
@@ -66,8 +66,8 @@ describe('login, sessão e logout', () => {
   });
 
   test('senha errada e e-mail inexistente: mesma resposta 401 genérica', async () => {
-    const wrong = await call('POST', '/auth/login', { body: { email: 'admin@cursos.test', password: 'errada-123456' } });
-    const unknown = await call('POST', '/auth/login', { body: { email: 'ninguem@cursos.test', password: 'errada-123456' } });
+    const wrong = await call('POST', '/auth/login', { body: { login: 'admin@cursos.test', password: 'errada-123456' } });
+    const unknown = await call('POST', '/auth/login', { body: { login: 'ninguem@cursos.test', password: 'errada-123456' } });
     expect(wrong.status).toBe(401);
     expect(unknown.status).toBe(401);
     expect(await wrong.json()).toEqual(await unknown.json());
@@ -75,17 +75,22 @@ describe('login, sessão e logout', () => {
 
   test('bloqueia a conta após 3 falhas (limite do teste), mesmo com a senha certa', async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
-      await call('POST', '/auth/login', { body: { email: 'editor@cursos.test', password: 'errada-123456' } });
+      await call('POST', '/auth/login', { body: { login: 'editor@cursos.test', password: 'errada-123456' } });
     }
-    const blocked = await call('POST', '/auth/login', { body: { email: 'editor@cursos.test', password: TEST_PASSWORD } });
+    const blocked = await call('POST', '/auth/login', { body: { login: 'editor@cursos.test', password: TEST_PASSWORD } });
     expect(blocked.status).toBe(401);
     const row = await testDb.db.selectFrom('users').select(['locked_until', 'failed_attempts']).where('id', '=', 2).executeTakeFirstOrThrow();
     expect(row.locked_until!.getTime()).toBeGreaterThan(Date.now() + 14 * 60_000);
     expect(row.failed_attempts).toBe(0);
   });
 
-  test('login sem e-mail válido retorna 400', async () => {
-    expect((await call('POST', '/auth/login', { body: { email: 'nao-e-email', password: 'x' } })).status).toBe(400);
+  test('entra pelo nome de usuário, sem diferenciar maiúsculas', async () => {
+    expect((await call('POST', '/auth/login', { body: { login: 'Editor', password: TEST_PASSWORD } })).status).toBe(200);
+  });
+
+  test('login vazio ou senha ausente retorna 400', async () => {
+    expect((await call('POST', '/auth/login', { body: { login: '', password: 'x' } })).status).toBe(400);
+    expect((await call('POST', '/auth/login', { body: { login: 'admin' } })).status).toBe(400);
   });
 
   test('logout encerra a sessão no servidor e apaga o cookie', async () => {
@@ -152,35 +157,39 @@ describe('gestão de usuários (admin)', () => {
   });
 
   test('admin lista e cria usuário, sem expor hash de senha', async () => {
-    const created = await call('POST', '/users', { cookie: adminCookie, body: { email: 'Novo@Cursos.test', password: 'senha-nova-12345', role: 'editor' } });
+    const created = await call('POST', '/users', { cookie: adminCookie, body: { username: 'novo', name: 'Novo Editor', email: 'Novo@Cursos.test', password: 'senha-nova-12345', role: 'editor' } });
     expect(created.status).toBe(201);
-    expect(await created.json()).toEqual({ id: 3, email: 'novo@cursos.test', role: 'editor', active: true });
+    expect(await created.json()).toEqual({ id: 3, username: 'novo', name: 'Novo Editor', email: 'novo@cursos.test', role: 'editor', active: true, demo: false });
     const entry = await testDb.db.selectFrom('audit_log').selectAll()
       .where('entity', '=', 'user').where('action', '=', 'create').where('entity_id', '=', 3)
       .executeTakeFirstOrThrow();
-    expect([entry.actor_id, entry.changes]).toEqual([1, { email: 'novo@cursos.test', role: 'editor' }]);
+    expect([entry.actor_id, entry.changes]).toEqual([1, { username: 'novo', role: 'editor' }]);
 
     const list = await (await call('GET', '/users', { cookie: adminCookie })).json();
     expect(list).toHaveLength(3);
     expect(JSON.stringify(list)).not.toMatch(/password|scrypt/);
   });
 
-  test('senha curta e e-mail repetido são recusados', async () => {
-    expect((await call('POST', '/users', { cookie: adminCookie, body: { email: 'curta@cursos.test', password: 'curta', role: 'editor' } })).status).toBe(400);
-    expect((await call('POST', '/users', { cookie: adminCookie, body: { email: 'editor@cursos.test', password: 'senha-nova-12345', role: 'editor' } })).status).toBe(409);
+  test('senha curta, e-mail e nome de usuário repetidos são recusados', async () => {
+    const base = { username: 'outro', name: 'Outro', email: 'outro@cursos.test', password: 'senha-nova-12345', role: 'editor' };
+    expect((await call('POST', '/users', { cookie: adminCookie, body: { ...base, password: 'curta' } })).status).toBe(400);
+    expect((await call('POST', '/users', { cookie: adminCookie, body: { ...base, email: 'EDITOR@cursos.test' } })).status).toBe(409);
+    const username = await call('POST', '/users', { cookie: adminCookie, body: { ...base, username: 'editor' } });
+    expect(username.status).toBe(409);
+    expect((await username.json()).error).toMatch(/nome de usuário/);
   });
 
   test('desativar encerra a sessão aberta do usuário na hora', async () => {
     const response = await call('PATCH', '/users/2', { cookie: adminCookie, body: { active: false } });
     expect(await response.json()).toMatchObject({ id: 2, active: false });
     expect((await call('GET', '/auth/me', { cookie: editorCookie })).status).toBe(401);
-    expect((await call('POST', '/auth/login', { body: { email: 'editor@cursos.test', password: TEST_PASSWORD } })).status).toBe(401);
+    expect((await call('POST', '/auth/login', { body: { login: 'editor@cursos.test', password: TEST_PASSWORD } })).status).toBe(401);
   });
 
   test('redefinir a senha troca o acesso e fica na auditoria sem o hash', async () => {
     await call('PATCH', '/users/2', { cookie: adminCookie, body: { password: 'senha-redefinida-1' } });
-    expect((await call('POST', '/auth/login', { body: { email: 'editor@cursos.test', password: TEST_PASSWORD } })).status).toBe(401);
-    expect((await call('POST', '/auth/login', { body: { email: 'editor@cursos.test', password: 'senha-redefinida-1' } })).status).toBe(200);
+    expect((await call('POST', '/auth/login', { body: { login: 'editor@cursos.test', password: TEST_PASSWORD } })).status).toBe(401);
+    expect((await call('POST', '/auth/login', { body: { login: 'editor@cursos.test', password: 'senha-redefinida-1' } })).status).toBe(200);
 
     const entry = await testDb.db.selectFrom('audit_log').selectAll().where('entity', '=', 'user').where('action', '=', 'update').executeTakeFirstOrThrow();
     expect(entry.changes).toEqual({ passwordReset: true });
@@ -188,6 +197,72 @@ describe('gestão de usuários (admin)', () => {
 
   test('admin não pode se desativar (409)', async () => {
     expect((await call('PATCH', '/users/1', { cookie: adminCookie, body: { active: false } })).status).toBe(409);
+  });
+});
+
+describe('cadastro do aluno', () => {
+  const registration = { name: 'Maria Souza', username: 'Maria-Souza', email: 'Maria.Souza@Gmail.com', password: 'senha-da-maria-1' };
+
+  test('cria aluno, já entra na conta e ignora perfil enviado no corpo', async () => {
+    const response = await call('POST', '/auth/register', { body: { ...registration, role: 'admin' } });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      id: 3, username: 'maria-souza', name: 'Maria Souza', email: 'maria.souza@gmail.com', role: 'student', active: true, demo: false
+    });
+    const cookie = response.headers.get('set-cookie')!.split(';')[0]!;
+    expect(await (await call('GET', '/auth/me', { cookie })).json()).toMatchObject({ role: 'student' });
+    expect((await call('POST', '/auth/login', { body: { login: 'MARIA.SOUZA@gmail.com', password: registration.password } })).status).toBe(200);
+  });
+
+  test('aluno não cadastra curso nem acessa usuários', async () => {
+    const response = await call('POST', '/auth/register', { body: registration });
+    const cookie = response.headers.get('set-cookie')!.split(';')[0]!;
+    expect((await call('POST', '/courses', { body: course, cookie })).status).toBe(403);
+    expect((await call('GET', '/users', { cookie })).status).toBe(403);
+  });
+
+  test('valida os campos e recusa e-mail ou nome de usuário já usados', async () => {
+    const invalid = await call('POST', '/auth/register', { body: { ...registration, username: 'a b', password: 'curta' } });
+    expect(invalid.status).toBe(400);
+    expect((await invalid.json()).errors).toHaveLength(2);
+    expect((await call('POST', '/auth/register', { body: { ...registration, email: 'editor@cursos.test' } })).status).toBe(409);
+    expect((await call('POST', '/auth/register', { body: { ...registration, username: 'editor' } })).status).toBe(409);
+  });
+
+  test('e-mail e nome ficam cifrados no banco e fora da auditoria', async () => {
+    await call('POST', '/auth/register', { body: registration });
+    const row = await testDb.db.selectFrom('users').selectAll().where('username', '=', 'maria-souza').executeTakeFirstOrThrow();
+    const stored = JSON.stringify(row);
+    expect(stored).not.toMatch(/maria\.souza@gmail|Maria Souza/i);
+    expect(row.email_encrypted).toMatch(/^v1\.1\./);
+    expect(row.email_hash).toHaveLength(32);
+    const audit = await testDb.db.selectFrom('audit_log').select('changes').where('entity', '=', 'user').execute();
+    expect(JSON.stringify(audit)).not.toMatch(/@|Nome de|Maria/);
+  });
+});
+
+describe('conta de demonstração', () => {
+  test('GET /auth/options informa que a demo está ligada', async () => {
+    expect(await (await call('GET', '/auth/options')).json()).toEqual({ registration: true, demo: true });
+  });
+
+  test('POST /auth/demo entra como aluno demo; sem a conta, 404', async () => {
+    expect((await call('POST', '/auth/demo')).status).toBe(404);
+    await createUser(testDb.db, 'aluno-master-bareh@demo.invalid', 'student', 'Toor@321', true);
+    const response = await call('POST', '/auth/demo');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ username: 'aluno-master-bareh', role: 'student', demo: true });
+    expect((await call('POST', '/auth/login', { body: { login: 'aluno-master-bareh', password: 'Toor@321' } })).status).toBe(200);
+  });
+
+  test('admin não promove nem troca a senha da conta demo', async () => {
+    const demo = await createUser(testDb.db, 'aluno-master-bareh@demo.invalid', 'student', 'Toor@321', true);
+    expect((await call('PATCH', `/users/${demo.id}`, { cookie: adminCookie, body: { role: 'admin' } })).status).toBe(409);
+    expect((await call('PATCH', `/users/${demo.id}`, { cookie: adminCookie, body: { password: 'nova-senha-12345' } })).status).toBe(409);
+  });
+
+  test('o banco não aceita conta demo com perfil diferente de aluno', async () => {
+    await expect(createUser(testDb.db, 'demo-admin@demo.invalid', 'admin', TEST_PASSWORD, true)).rejects.toThrow(/users_demo_is_student/);
   });
 });
 

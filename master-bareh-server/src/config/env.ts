@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { PERSONAL_DATA_SECRET_MIN_LENGTH } from '../shared/crypto/personal-data-cipher.js';
+
 const port = z.coerce.number().int().min(1).max(65535);
 
 export const databaseEnvSchema = z.object({
@@ -10,7 +12,24 @@ export const databaseEnvSchema = z.object({
   PGPASSWORD: z.string().min(1)
 });
 
-const apiEnvSchema = databaseEnvSchema.extend({
+// Mesma regra do domínio (USERNAME_PATTERN); repetida aqui porque config não importa módulos.
+const username = z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, 'use de 3 a 40 letras minúsculas, números e hífen');
+
+// Chave de e-mail e nome cifrados (ADR 0020). Gerar com:
+// node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+// Perder ou trocar este valor torna os dados pessoais ilegíveis: guardar como a senha do banco.
+export const personalDataEnvSchema = z.object({
+  PERSONAL_DATA_SECRET: z.string().min(PERSONAL_DATA_SECRET_MIN_LENGTH, `use ao menos ${PERSONAL_DATA_SECRET_MIN_LENGTH} caracteres aleatórios`),
+  PERSONAL_DATA_KEY_ID: z.string().regex(/^[A-Za-z0-9_-]{1,16}$/).default('1')
+});
+
+// Conta de demonstração do aluno (ADR 0021). Desligada por padrão; nunca ligar em produção.
+const demoEnvSchema = z.object({
+  DEMO_ACCOUNTS: z.enum(['on', 'off']).default('off'),
+  DEMO_STUDENT_USERNAME: username.default('aluno-master-bareh')
+});
+
+const apiEnvSchema = databaseEnvSchema.extend(personalDataEnvSchema.shape).extend(demoEnvSchema.shape).extend({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // Padrão só local; no container, HOST=0.0.0.0 atrás do Nginx.
   HOST: z.string().min(1).default('127.0.0.1'),
@@ -35,14 +54,22 @@ const apiEnvSchema = databaseEnvSchema.extend({
 // Primeiro administrador, criado pelo setup só se ainda não existir; opcional.
 export const adminEnvSchema = z.object({
   ADMIN_EMAIL: z.email().max(254).optional(),
-  ADMIN_PASSWORD: z.string().min(12).max(200).optional()
+  ADMIN_PASSWORD: z.string().min(12).max(200).optional(),
+  ADMIN_USERNAME: username.default('admin'),
+  ADMIN_NAME: z.string().trim().min(2).max(100).default('Administrador')
+}).extend(demoEnvSchema.shape).extend({
+  // Só a demo aceita 8 caracteres; exigida quando DEMO_ACCOUNTS=on.
+  DEMO_STUDENT_PASSWORD: z.string().min(8).max(200).optional()
 }).refine(env => Boolean(env.ADMIN_EMAIL) === Boolean(env.ADMIN_PASSWORD), {
   message: 'Defina ADMIN_EMAIL e ADMIN_PASSWORD juntos.'
+}).refine(env => env.DEMO_ACCOUNTS === 'off' || Boolean(env.DEMO_STUDENT_PASSWORD), {
+  message: 'Com DEMO_ACCOUNTS=on, defina DEMO_STUDENT_PASSWORD.'
 });
 
 export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 export type AdminEnv = z.infer<typeof adminEnvSchema>;
+export type PersonalDataEnv = z.infer<typeof personalDataEnvSchema>;
 
 /**
  * Provedores como o Render entregam a conexão como URL (DATABASE_URL). Ela vira PGHOST, PGPORT,
@@ -87,3 +114,4 @@ export function parseEnv<T extends z.ZodType>(schema: T, source: NodeJS.ProcessE
 export const loadApiEnv = (source?: NodeJS.ProcessEnv): ApiEnv => parseEnv(apiEnvSchema, source);
 export const loadDatabaseEnv = (source?: NodeJS.ProcessEnv): DatabaseEnv => parseEnv(databaseEnvSchema, source);
 export const loadAdminEnv = (source?: NodeJS.ProcessEnv): AdminEnv => parseEnv(adminEnvSchema, source);
+export const loadPersonalDataEnv = (source?: NodeJS.ProcessEnv): PersonalDataEnv => parseEnv(personalDataEnvSchema, source);
