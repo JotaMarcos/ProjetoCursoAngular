@@ -3,11 +3,11 @@ import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/cor
 import { NgForm } from '@angular/forms';
 
 import { AuthService } from '../auth/auth.service';
-import { Role, roleLabel, User } from '../auth/user';
+import { PASSWORD_MIN_LENGTH, Registration, Role, roleLabel, User, USERNAME_PATTERN } from '../auth/user';
 import { UserChanges, UserService } from './user.service';
 
-/** Mesmo mínimo exigido pela API. */
-export const PASSWORD_MIN_LENGTH = 12;
+type NewUserForm = Registration & { role: Role };
+const emptyUser = (): NewUserForm => ({ name: '', username: '', email: '', password: '', role: 'editor' });
 
 @Component({
   templateUrl: './users.component.html',
@@ -20,9 +20,11 @@ export class UsersComponent implements OnInit {
 
   readonly roleLabel = roleLabel;
   readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  readonly usernamePattern = USERNAME_PATTERN;
+  readonly roles: Role[] = ['student', 'editor', 'admin'];
 
   users: User[] = [];
-  newUser = { email: '', password: '', role: 'editor' as Role };
+  newUser = emptyUser();
   resettingId: number | null = null;
   newPassword = '';
   message = '';
@@ -40,11 +42,10 @@ export class UsersComponent implements OnInit {
   }
 
   create(form: NgForm): void {
-    const { email, password, role } = this.newUser;
-    this.userService.create(email, password, role).subscribe({
+    this.userService.create(this.newUser).subscribe({
       next: user => {
-        this.showMessage(`Usuário ${user.email} criado como ${roleLabel(user.role)}.`);
-        this.newUser = { email: '', password: '', role: 'editor' };
+        this.showMessage(`Usuário ${user.username} criado como ${roleLabel(user.role)}.`);
+        this.newUser = emptyUser();
         form.resetForm(this.newUser);
         this.load();
       },
@@ -56,9 +57,10 @@ export class UsersComponent implements OnInit {
     this.change(user, { active: !user.active }, user.active ? 'desativado; as sessões abertas foram encerradas' : 'reativado');
   }
 
-  toggleRole(user: User): void {
-    const role: Role = user.role === 'admin' ? 'editor' : 'admin';
-    this.change(user, { role }, `agora é ${roleLabel(role)}`);
+  changeRole(user: User, role: Role): void {
+    if (role !== user.role) {
+      this.change(user, { role }, `agora é ${roleLabel(role)}`);
+    }
   }
 
   startReset(user: User): void {
@@ -77,7 +79,7 @@ export class UsersComponent implements OnInit {
   private change(user: User, changes: UserChanges, description: string, done?: () => void): void {
     this.userService.update(user.id, changes).subscribe({
       next: updated => {
-        this.showMessage(`${updated.email} ${description}.`);
+        this.showMessage(`${updated.username} ${description}.`);
         done?.();
         this.load();
       },

@@ -17,23 +17,26 @@ describe('NavBarComponent', () => {
 
   const links = (element: HTMLElement) => Array.from(element.querySelectorAll('a.nav-link, button.btn')).map(item => item.textContent.trim());
 
-  it('visitante vê Cursos e Entrar', () => {
+  it('visitante vê Cursos, Entrar e Criar conta', () => {
     const fixture = TestBed.createComponent(NavBarComponent);
     fixture.detectChanges();
     expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Entrar']);
+    expect(fixture.nativeElement.querySelector('a[href="/cadastro"]').textContent.trim()).toBe('Criar conta');
   });
 
-  it('editor vê o e-mail e Sair, sem o menu Usuários', () => {
-    TestBed.inject(AuthService).user.set({ id: 2, email: 'editor@cursos.test', role: 'editor', active: true });
+  it('editor vê o primeiro nome, o perfil e Sair, sem o menu Usuários', () => {
+    TestBed.inject(AuthService).user.set({ id: 2, username: 'editora', name: 'Ana Souza', email: 'editor@cursos.test', role: 'editor', active: true, demo: false });
     const fixture = TestBed.createComponent(NavBarComponent);
     fixture.detectChanges();
     expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Sair']);
-    expect(fixture.nativeElement.textContent).toContain('editor@cursos.test');
+    expect(fixture.nativeElement.textContent).toContain('Olá, Ana');
+    expect(fixture.nativeElement.textContent).toContain('Editor');
+    expect(fixture.nativeElement.textContent).not.toContain('editor@cursos.test');
   });
 
   it('admin vê Usuários; Sair encerra a sessão na API e limpa o usuário', () => {
     const auth = TestBed.inject(AuthService);
-    auth.user.set({ id: 1, email: 'admin@cursos.test', role: 'admin', active: true });
+    auth.user.set({ id: 1, username: 'master-bareh-admin', name: 'Admin', email: 'admin@cursos.test', role: 'admin', active: true, demo: false });
     const fixture = TestBed.createComponent(NavBarComponent);
     fixture.detectChanges();
     expect(links(fixture.nativeElement)).toEqual(['Cursos', 'Usuários', 'Sair']);

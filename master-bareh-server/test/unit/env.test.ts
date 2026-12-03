@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
-import { expandDatabaseUrl, loadApiEnv, loadDatabaseEnv } from '../../src/config/env.js';
+import { expandDatabaseUrl, loadAdminEnv, loadApiEnv, loadDatabaseEnv } from '../../src/config/env.js';
 
 const pg = { PGHOST: 'localhost', PGDATABASE: 'cursos', PGUSER: 'app', PGPASSWORD: 'segredo' };
+const api = { ...pg, PERSONAL_DATA_SECRET: 'x'.repeat(43) };
 
 describe('DATABASE_URL (Render)', () => {
   test('vira as variáveis PG*, decodificando usuário e senha', () => {
@@ -28,17 +29,43 @@ describe('DATABASE_URL (Render)', () => {
 
 describe('ALLOWED_ORIGINS', () => {
   test('lista de domínios separados por vírgula, em minúsculas', () => {
-    expect(loadApiEnv({ ...pg, ALLOWED_ORIGINS: ' Master-Bareh.netlify.app , outro.example ' }).ALLOWED_ORIGINS)
+    expect(loadApiEnv({ ...api, ALLOWED_ORIGINS: ' Master-Bareh.netlify.app , outro.example ' }).ALLOWED_ORIGINS)
       .toEqual(['master-bareh.netlify.app', 'outro.example']);
   });
 
   test('vazio por padrão', () => {
-    expect(loadApiEnv(pg).ALLOWED_ORIGINS).toEqual([]);
+    expect(loadApiEnv(api).ALLOWED_ORIGINS).toEqual([]);
   });
 
   test('recusa esquema, porta ou curinga', () => {
-    expect(() => loadApiEnv({ ...pg, ALLOWED_ORIGINS: 'https://site.netlify.app' })).toThrow(/sem https/);
-    expect(() => loadApiEnv({ ...pg, ALLOWED_ORIGINS: 'site.netlify.app:443' })).toThrow(/sem https/);
-    expect(() => loadApiEnv({ ...pg, ALLOWED_ORIGINS: '*.netlify.app' })).toThrow(/sem https/);
+    expect(() => loadApiEnv({ ...api, ALLOWED_ORIGINS: 'https://site.netlify.app' })).toThrow(/sem https/);
+    expect(() => loadApiEnv({ ...api, ALLOWED_ORIGINS: 'site.netlify.app:443' })).toThrow(/sem https/);
+    expect(() => loadApiEnv({ ...api, ALLOWED_ORIGINS: '*.netlify.app' })).toThrow(/sem https/);
+  });
+});
+
+describe('dados pessoais (ADR 0020)', () => {
+  test('a API não sobe sem PERSONAL_DATA_SECRET ou com segredo curto', () => {
+    expect(() => loadApiEnv(pg)).toThrow(/PERSONAL_DATA_SECRET/);
+    expect(() => loadApiEnv({ ...pg, PERSONAL_DATA_SECRET: 'curto' })).toThrow(/32 caracteres/);
+  });
+});
+
+describe('admin inicial e conta demo (ADRs 0019 e 0021)', () => {
+  const admin = { ADMIN_EMAIL: 'admin@cursos.test', ADMIN_PASSWORD: 'Code#@!1439$10' };
+
+  test('nome de usuário do admin em minúsculas; demo desligada por padrão', () => {
+    const env = loadAdminEnv({ ...admin, ADMIN_USERNAME: 'Master-Bareh-Admin' });
+    expect(env).toMatchObject({ ADMIN_USERNAME: 'master-bareh-admin', DEMO_ACCOUNTS: 'off', DEMO_STUDENT_USERNAME: 'aluno-master-bareh' });
+  });
+
+  test('nome de usuário fora da regra é recusado', () => {
+    expect(() => loadAdminEnv({ ...admin, ADMIN_USERNAME: 'admin master' })).toThrow(/ADMIN_USERNAME/);
+  });
+
+  test('demo ligada exige senha de 8+ caracteres', () => {
+    expect(() => loadAdminEnv({ DEMO_ACCOUNTS: 'on' })).toThrow(/DEMO_STUDENT_PASSWORD/);
+    expect(() => loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'curta' })).toThrow();
+    expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'Toor@321' }).DEMO_STUDENT_PASSWORD).toBe('Toor@321');
   });
 });

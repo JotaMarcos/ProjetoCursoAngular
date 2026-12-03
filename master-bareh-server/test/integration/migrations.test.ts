@@ -3,7 +3,7 @@ import { NO_MIGRATIONS } from 'kysely/migration';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 import { assertMigrationSucceeded, createMigrator } from '../../src/shared/db/migrator.js';
-import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../support/postgres.js';
+import { startTestDatabase, stopTestDatabase, testCipher, type TestDatabase } from '../support/postgres.js';
 
 let testDb: TestDatabase;
 
@@ -23,7 +23,7 @@ test('aplica todas as migrations e carrega os 5 cursos iniciais', async () => {
 });
 
 test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', async () => {
-  const migrator = createMigrator(testDb.db);
+  const migrator = createMigrator(testDb.db, testCipher);
   // NO_MIGRATIONS desfaz todas, inclusive a 0001, sem depender da quantidade.
   assertMigrationSucceeded(await migrator.migrateTo(NO_MIGRATIONS));
   expect(await tables()).toEqual([]);
@@ -56,7 +56,7 @@ test('audit_log aceita somente INSERT', async () => {
 
 test('users não aceita DELETE; a desativação continua permitida', async () => {
   const { id } = await testDb.db.insertInto('users')
-    .values({ email: 'excluir@cursos.test', password_hash: 'x', role: 'editor' })
+    .values({ username: 'excluir', name_encrypted: 'x', email_encrypted: 'x', email_hash: Buffer.alloc(32, 1), password_hash: 'x', role: 'editor' })
     .returning('id')
     .executeTakeFirstOrThrow();
   await expect(testDb.db.deleteFrom('users').where('id', '=', id).execute()).rejects.toThrow(/não aceita DELETE/);
@@ -73,4 +73,36 @@ test('constraints do banco barram dado inválido mesmo sem passar pela API', asy
   await expect(insert({ rating: 6 })).rejects.toThrow(/check constraint/);
   await expect(insert({ price: -1 })).rejects.toThrow(/check constraint/);
   await expect(insert({ code: 'xlf-1212' })).rejects.toThrow(/courses_code_key/);
+});
+
+test('0009 cifra os e-mails existentes, cria o nome de usuário e tira o e-mail da auditoria; o down devolve o e-mail', async () => {
+  const migrator = createMigrator(testDb.db, testCipher);
+  await sql`TRUNCATE users, sessions, audit_log RESTART IDENTITY CASCADE`.execute(testDb.db);
+  assertMigrationSucceeded(await migrator.migrateTo('0008-busca-textual-de-cursos'));
+
+  await sql`INSERT INTO users (email, password_hash, role) VALUES ('João.Silva@Cursos.test', 'x', 'admin'), ('joao.silva@outro.test', 'x', 'editor')`.execute(testDb.db);
+  await sql`INSERT INTO audit_log (action, entity, entity_id, changes) VALUES ('create', 'user', 1, '{"email": "joão.silva@cursos.test", "role": "admin"}')`.execute(testDb.db);
+  assertMigrationSucceeded(await migrator.migrateToLatest());
+
+  const rows = await testDb.db.selectFrom('users').selectAll().orderBy('id').execute();
+  expect(rows.map(row => row.username)).toEqual(['joao-silva', 'joao-silva-2']);
+  expect(testCipher.decrypt(rows[0]!.email_encrypted, 'users.email')).toBe('joão.silva@cursos.test');
+  expect(rows[0]!.email_hash.equals(testCipher.emailIndex('joão.silva@cursos.test'))).toBe(true);
+  expect(JSON.stringify(rows)).not.toMatch(/cursos\.test|outro\.test/);
+  const audit = await testDb.db.selectFrom('audit_log').select('changes').executeTakeFirstOrThrow();
+  expect(audit.changes).toEqual({ role: 'admin', emailRemoved: true });
+
+  assertMigrationSucceeded(await migrator.migrateTo('0008-busca-textual-de-cursos'));
+  const restored = await sql<{ email: string }>`SELECT email::text AS email FROM users ORDER BY id`.execute(testDb.db);
+  expect(restored.rows.map(row => row.email)).toEqual(['joão.silva@cursos.test', 'joao.silva@outro.test']);
+  assertMigrationSucceeded(await migrator.migrateToLatest());
+});
+
+test('rollback da 0009 é recusado se houver aluno (usuários não são excluídos)', async () => {
+  await testDb.db.insertInto('users')
+    .values({ username: 'aluna', name_encrypted: 'x', email_encrypted: 'x', email_hash: Buffer.alloc(32, 2), password_hash: 'x', role: 'student' })
+    .execute();
+  const result = await createMigrator(testDb.db, testCipher).migrateTo('0008-busca-textual-de-cursos');
+  expect(result.error).toBeInstanceOf(Error);
+  expect(String((result.error as Error).message)).toMatch(/contas de aluno/);
 });

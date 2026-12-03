@@ -22,13 +22,16 @@ import type { ImageFinder } from './modules/courses/application/ports.js';
 import { courseRoutes } from './modules/courses/http/course-routes.js';
 import { PgCourseRepository } from './modules/courses/infrastructure/pg-course-repository.js';
 import { healthRoutes } from './modules/health/health-routes.js';
+import type { PersonalDataCipher } from './shared/crypto/personal-data-cipher.js';
 import type { Database } from './shared/db/schema.js';
 import { errorHandler, notFoundHandler } from './shared/http/error-handler.js';
 import type { Logger } from './shared/logger.js';
 
 export interface AppDependencies {
-  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'SESSION_TTL_HOURS' | 'LOGIN_MAX_ATTEMPTS' | 'LOGIN_LOCK_MINUTES' | 'COOKIE_SECURE' | 'ALLOWED_ORIGINS'>;
+  env: Pick<ApiEnv, 'TRUST_PROXY' | 'RATE_LIMIT_PER_MINUTE' | 'SESSION_TTL_HOURS' | 'LOGIN_MAX_ATTEMPTS' | 'LOGIN_LOCK_MINUTES' | 'COOKIE_SECURE' | 'ALLOWED_ORIGINS' | 'DEMO_ACCOUNTS' | 'DEMO_STUDENT_USERNAME'>;
   db: Kysely<Database>;
+  /** Cifra e-mail e nome dos usuários (ADR 0020). */
+  cipher: PersonalDataCipher;
   logger: Logger;
   imageFinder: ImageFinder;
   /** Os testes injetam parâmetros mais leves; em produção, os da OWASP. */
@@ -38,7 +41,7 @@ export interface AppDependencies {
 const REQUEST_ID = /^[\w-]{1,64}$/;
 
 /** Monta a aplicação com as dependências injetadas (composição raiz; os testes trocam os adaptadores). */
-export function createApp({ env, db, logger, imageFinder, passwordHasher = new ScryptPasswordHasher() }: AppDependencies): Express {
+export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher = new ScryptPasswordHasher() }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -73,18 +76,21 @@ export function createApp({ env, db, logger, imageFinder, passwordHasher = new S
   app.use(express.json({ limit: '10kb' }));
   app.use(sameOriginOnly(env.ALLOWED_ORIGINS));
 
-  const users = new PgUserRepository(db);
-  const sessions = new PgSessionStore(db);
+  const users = new PgUserRepository(db, cipher);
+  const sessions = new PgSessionStore(db, cipher);
+  const demoEnabled = env.DEMO_ACCOUNTS === 'on';
   const auth = new AuthService(users, sessions, passwordHasher, {
     sessionTtlHours: env.SESSION_TTL_HOURS,
     maxFailedAttempts: env.LOGIN_MAX_ATTEMPTS,
-    lockMinutes: env.LOGIN_LOCK_MINUTES
+    lockMinutes: env.LOGIN_LOCK_MINUTES,
+    demoUsername: demoEnabled ? env.DEMO_STUDENT_USERNAME : null
   });
+  const userService = new UserService(users, sessions, passwordHasher);
   const cookie = sessionCookie(env.COOKIE_SECURE);
   app.use(sessionMiddleware(auth, cookie));
 
-  app.use('/api/auth', authRoutes(auth, cookie));
-  app.use('/api/users', userRoutes(new UserService(users, sessions, passwordHasher)));
+  app.use('/api/auth', authRoutes(auth, userService, cookie, { demoEnabled }));
+  app.use('/api/users', userRoutes(userService));
   app.use('/api/courses', courseRoutes({
     service: new CourseService(new PgCourseRepository(db), imageFinder),
     canEdit: requireUser(permissions.editCourses),

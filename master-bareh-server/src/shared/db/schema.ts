@@ -7,10 +7,17 @@ type UpdatedAt = ColumnType<Date, never, never>;
 
 export interface UsersTable {
   id: Generated<number>;
-  email: string;
+  /** citext, único; público (aparece na interface). */
+  username: string;
+  /** AES-256-GCM (ADR 0020): v1.<chave>.<iv>.<tag>.<cifrado>. */
+  name_encrypted: string;
+  email_encrypted: string;
+  /** HMAC-SHA-256 do e-mail normalizado: busca no login e unicidade sem texto claro. */
+  email_hash: Buffer;
   password_hash: string;
-  role: 'admin' | 'editor';
+  role: 'admin' | 'editor' | 'student';
   active: Generated<boolean>;
+  demo: Generated<boolean>;
   failed_attempts: Generated<number>;
   locked_until: Date | null;
   created_at: CreatedAt;

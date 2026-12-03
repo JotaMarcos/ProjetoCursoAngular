@@ -1,15 +1,17 @@
 import { createApp } from './app.js';
 import { loadApiEnv } from './config/env.js';
 import { DefaultImageFinder, WikipediaImageFinder } from './modules/courses/infrastructure/wikipedia-image-finder.js';
+import { PersonalDataCipher } from './shared/crypto/personal-data-cipher.js';
 import { createDatabase } from './shared/db/database.js';
 import { createLogger } from './shared/logger.js';
 
 const env = loadApiEnv();
 const logger = createLogger(env.LOG_LEVEL);
 const db = createDatabase(env);
+const cipher = new PersonalDataCipher(env.PERSONAL_DATA_SECRET, env.PERSONAL_DATA_KEY_ID);
 const imageFinder = env.IMAGE_SEARCH === 'on' ? new WikipediaImageFinder({ logger }) : new DefaultImageFinder();
 
-const server = createApp({ env, db, logger, imageFinder }).listen(env.PORT, env.HOST, () => {
+const server = createApp({ env, db, cipher, logger, imageFinder }).listen(env.PORT, env.HOST, () => {
   logger.info({ host: env.HOST, port: env.PORT }, 'API iniciada');
 });
 

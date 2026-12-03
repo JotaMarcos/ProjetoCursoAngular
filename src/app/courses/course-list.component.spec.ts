@@ -39,7 +39,7 @@ describe('CourseListComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   const loginAs = (role: Role | null) =>
-    TestBed.inject(AuthService).user.set(role ? { id: 1, email: `${role}@cursos.test`, role, active: true } : null);
+    TestBed.inject(AuthService).user.set(role ? { id: 1, username: role, name: 'Pessoa', email: `${role}@cursos.test`, role, active: true, demo: false } : null);
 
   const render = () => {
     const fixture = TestBed.createComponent(CourseListComponent);

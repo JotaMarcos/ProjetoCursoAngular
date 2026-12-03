@@ -1,6 +1,8 @@
 import type { Kysely } from 'kysely';
 import { Migrator, type Migration, type MigrationResultSet } from 'kysely/migration';
 
+import type { PersonalDataCipher } from '../crypto/personal-data-cipher.js';
+
 import * as m0001 from './migrations/0001-extensions.js';
 import * as m0002 from './migrations/0002-users-sessions.js';
 import * as m0003 from './migrations/0003-courses.js';
@@ -9,10 +11,11 @@ import * as m0005 from './migrations/0005-seed-courses.js';
 import * as m0006 from './migrations/0006-remover-indice-trigram-sem-uso.js';
 import * as m0007 from './migrations/0007-usuarios-sem-exclusao.js';
 import * as m0008 from './migrations/0008-busca-textual-de-cursos.js';
+import { contasDeAlunoEDadosCifrados } from './migrations/0009-contas-de-aluno-e-dados-cifrados.js';
 
 // Lista explícita em vez de leitura de pasta: funciona igual em src (tsx/Vitest) e em dist.
 // A ordem é a das chaves; uma migration nova sempre entra no fim.
-const MIGRATIONS: Record<string, Migration> = {
+const migrations = (cipher: PersonalDataCipher): Record<string, Migration> => ({
   '0001-extensions': m0001,
   '0002-users-sessions': m0002,
   '0003-courses': m0003,
@@ -20,14 +23,16 @@ const MIGRATIONS: Record<string, Migration> = {
   '0005-seed-courses': m0005,
   '0006-remover-indice-trigram-sem-uso': m0006,
   '0007-usuarios-sem-exclusao': m0007,
-  '0008-busca-textual-de-cursos': m0008
-};
+  '0008-busca-textual-de-cursos': m0008,
+  '0009-contas-de-aluno-e-dados-cifrados': contasDeAlunoEDadosCifrados(cipher)
+});
 
+/** cipher: a 0009 cifra os dados pessoais já existentes (ADR 0020). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- o Migrator do Kysely recebe o banco sem schema tipado
-export function createMigrator(db: Kysely<any>): Migrator {
+export function createMigrator(db: Kysely<any>, cipher: PersonalDataCipher): Migrator {
   return new Migrator({
     db,
-    provider: { getMigrations: async () => MIGRATIONS }
+    provider: { getMigrations: async () => migrations(cipher) }
   });
 }
 

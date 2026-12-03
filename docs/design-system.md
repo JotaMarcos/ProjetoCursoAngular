@@ -48,6 +48,9 @@ O cabeçalho da lista (`.mb-hero`) une os três num gradiente marinho, índigo e
 | Texto secundário / fundo (escuro) | 7,34 | 4,5 |
 | Índigo / fundo (link, escuro) | 9,45 | 4,5 |
 | Estrela âmbar / fundo (escuro) | 10,63 | 3,0 (gráfico) |
+| Aviso âmbar (.mb-text-warning) / superfície (claro) | 7,09 | 4,5 |
+| Aviso âmbar / superfície (escuro) | 14,20 | 4,5 |
+| Verde-petróleo (.mb-text-success) / superfície (claro) | 5,47 | 4,5 |
 
 Toda cor nova entra com o cálculo de contraste nesta tabela.
 
@@ -83,6 +86,7 @@ Espaçamento: escala do Bootstrap (`.p-*`, `.m-*`, `.gap-*`), sem valores avulso
 - **Responsivo (mobile first):** cartões abaixo de 768 px, tabela a partir disso; nenhum conteúdo com rolagem horizontal no celular.
 - **Tema:** acompanha `prefers-color-scheme` e muda junto se o sistema mudar (`data-bs-theme`).
 - **Textos:** português, sem travessão; mensagens dizem o que aconteceu e o que fazer.
+- **Entrada e cadastro (qualquer nível de experiência):** um único campo aceita e-mail ou nome de usuário; exemplos concretos ("maria@gmail.com"); senha com contagem de caracteres que faltam, em vez de medidor de força; aviso de Caps Lock; nome de usuário sugerido a partir do nome; o botão de envio nunca fica desabilitado sem explicação, os erros aparecem ao enviar.
 
 ## Faça e não faça
 

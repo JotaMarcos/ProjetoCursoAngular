@@ -1,9 +1,13 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Kysely } from 'kysely';
 
+import { PersonalDataCipher } from '../../src/shared/crypto/personal-data-cipher.js';
 import { createDatabase } from '../../src/shared/db/database.js';
 import { assertMigrationSucceeded, createMigrator } from '../../src/shared/db/migrator.js';
 import type { Database } from '../../src/shared/db/schema.js';
+
+/** Chave só dos testes; a de produção vem de PERSONAL_DATA_SECRET. */
+export const testCipher = new PersonalDataCipher('chave-de-teste-dos-dados-pessoais-0123456789');
 
 export interface TestDatabase {
   container: StartedPostgreSqlContainer;
@@ -20,7 +24,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     PGUSER: container.getUsername(),
     PGPASSWORD: container.getPassword()
   }, 4);
-  assertMigrationSucceeded(await createMigrator(db).migrateToLatest());
+  assertMigrationSucceeded(await createMigrator(db, testCipher).migrateToLatest());
   return { container, db };
 }
 

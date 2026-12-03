@@ -6,7 +6,7 @@ import type {
   UserCredentials,
   UserRepository
 } from '../../src/modules/auth/application/ports.js';
-import { duplicateEmail, type User } from '../../src/modules/auth/domain/user.js';
+import { duplicateEmail, duplicateUsername, isEmailLogin, type User } from '../../src/modules/auth/domain/user.js';
 
 // Dublês em memória das portas de autenticação: testam as regras sem banco nem scrypt.
 
@@ -14,15 +14,16 @@ interface StoredUser extends UserCredentials {
   failedAttempts: number;
 }
 
-const toUser = ({ id, email, role, active }: StoredUser): User => ({ id, email, role, active });
+const toUser = ({ id, username, name, email, role, active, demo }: StoredUser): User => ({ id, username, name, email, role, active, demo });
 
 export class InMemoryUsers implements UserRepository {
   users: StoredUser[] = [];
 
   constructor(private readonly now: () => Date) {}
 
-  async findCredentials(email: string) {
-    const user = this.users.find(item => item.email === email.toLowerCase());
+  async findCredentials(login: string) {
+    const key = login.toLowerCase();
+    const user = this.users.find(item => (isEmailLogin(key) ? item.email : item.username) === key);
     return user ? { ...user } : null;
   }
 
@@ -34,8 +35,12 @@ export class InMemoryUsers implements UserRepository {
   async list() { return this.users.map(toUser); }
 
   async create(user: NewUser) {
-    if (this.users.some(item => item.email === user.email)) throw duplicateEmail();
-    const stored: StoredUser = { id: this.users.length + 1, active: true, failedAttempts: 0, lockedUntil: null, ...user };
+    if (this.users.some(item => item.username === user.username)) throw duplicateUsername();
+    if (this.users.some(item => item.email === user.email.toLowerCase())) throw duplicateEmail();
+    const stored: StoredUser = {
+      id: this.users.length + 1, active: true, failedAttempts: 0, lockedUntil: null,
+      ...user, email: user.email.toLowerCase(), demo: user.demo ?? false
+    };
     this.users.push(stored);
     return toUser(stored);
   }
@@ -46,6 +51,7 @@ export class InMemoryUsers implements UserRepository {
     if (changes.role !== undefined) user.role = changes.role;
     if (changes.active !== undefined) user.active = changes.active;
     if (changes.passwordHash !== undefined) user.passwordHash = changes.passwordHash;
+    if (changes.username !== undefined) user.username = changes.username;
     return toUser(user);
   }
 

@@ -43,7 +43,13 @@ services:
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?defina ADMIN_EMAIL no .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no .env}
+      PERSONAL_DATA_SECRET: ${PERSONAL_DATA_SECRET:?defina PERSONAL_DATA_SECRET no .env}
+      DEMO_ACCOUNTS: ${DEMO_ACCOUNTS:-off}
+      DEMO_STUDENT_USERNAME: ${DEMO_STUDENT_USERNAME:-aluno-master-bareh}
+      DEMO_STUDENT_PASSWORD: ${DEMO_STUDENT_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -68,6 +74,9 @@ services:
       LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
       LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
       IMAGE_SEARCH: ${IMAGE_SEARCH:-on}
+      PERSONAL_DATA_SECRET: ${PERSONAL_DATA_SECRET:?defina PERSONAL_DATA_SECRET no .env}
+      DEMO_ACCOUNTS: ${DEMO_ACCOUNTS:-off}
+      DEMO_STUDENT_USERNAME: ${DEMO_STUDENT_USERNAME:-aluno-master-bareh}
     depends_on:
       migrate:
         condition: service_completed_successfully

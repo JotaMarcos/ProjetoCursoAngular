@@ -1,12 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import { invalidCredentials, type User } from '../domain/user.js';
+import { demoUnavailable, invalidCredentials, type User } from '../domain/user.js';
 import type { PasswordHasher, SessionStore, UserRepository } from './ports.js';
 
 export interface AuthPolicy {
   sessionTtlHours: number;
   maxFailedAttempts: number;
   lockMinutes: number;
+  /** Nome de usuário da conta de demonstração; null quando DEMO_ACCOUNTS=off (ADR 0021). */
+  demoUsername?: string | null;
 }
 
 export interface ActiveSession {
@@ -22,6 +24,15 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const RENEW_AFTER_MS = 5 * 60_000;
 
 /** O banco guarda só o SHA-256: quem lê a tabela sessions não consegue usar as sessões. */
+export interface NewSession {
+  token: string;
+  user: User;
+  expiresAt: Date;
+}
+
+// Lista explícita: um campo novo nas credenciais nunca vaza para a resposta por acidente.
+const toUser = ({ id, username, name, email, role, active, demo }: User): User => ({ id, username, name, email, role, active, demo });
+
 export const hashToken = (token: string): Buffer => createHash('sha256').update(token).digest();
 
 export class AuthService {
@@ -35,9 +46,10 @@ export class AuthService {
     private readonly now: () => Date = () => new Date()
   ) {}
 
-  async login(email: string, password: string): Promise<{ token: string; user: User; expiresAt: Date }> {
-    const credentials = await this.users.findCredentials(email);
-    // Sempre calcula um hash, mesmo sem usuário: o tempo de resposta não revela se o e-mail existe.
+  /** login: e-mail ou nome de usuário, já em minúsculas. */
+  async login(login: string, password: string): Promise<NewSession> {
+    const credentials = await this.users.findCredentials(login);
+    // Sempre calcula um hash, mesmo sem usuário: o tempo de resposta não revela se a conta existe.
     const passwordMatches = await this.hasher.verify(password, credentials?.passwordHash ?? await this.getDummyHash());
     if (!credentials) {
       throw invalidCredentials();
@@ -54,13 +66,25 @@ export class AuthService {
     }
 
     await this.users.clearFailedLogins(credentials.id);
-    await this.sessions.deleteExpired(now);
+    return this.startSession(toUser(credentials), now);
+  }
 
+  /** Entrada com um clique na conta de demonstração, sem senha (ADR 0021). */
+  async loginDemo(): Promise<NewSession> {
+    const username = this.policy.demoUsername;
+    const credentials = username ? await this.users.findCredentials(username) : null;
+    if (!credentials || !credentials.demo || !credentials.active) {
+      throw demoUnavailable();
+    }
+    return this.startSession(toUser(credentials), this.now());
+  }
+
+  /** Sessão para um usuário já identificado (cadastro próprio ou, depois, provedor externo). */
+  async startSession(user: User, now = this.now()): Promise<NewSession> {
+    await this.sessions.deleteExpired(now);
     const token = randomBytes(32).toString('base64url');
     const expiresAt = this.expiresFrom(now);
-    await this.sessions.create(hashToken(token), credentials.id, expiresAt);
-    // Lista explícita: um campo novo nas credenciais nunca vaza para a resposta por acidente.
-    const user: User = { id: credentials.id, email: credentials.email, role: credentials.role, active: credentials.active };
+    await this.sessions.create(hashToken(token), user.id, expiresAt);
     return { token, user, expiresAt };
   }
 

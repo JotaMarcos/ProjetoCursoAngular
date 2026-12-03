@@ -8,7 +8,7 @@ export interface AuditEntry {
   action: 'create' | 'update' | 'delete';
   entity: 'course' | 'user';
   entityId: number;
-  /** Nunca incluir senha, hash ou token. */
+  /** Nunca incluir senha, hash, token nem dado pessoal (e-mail, nome): o histórico é imutável (ADR 0020). */
   changes: Record<string, unknown>;
 }
 

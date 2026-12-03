@@ -42,6 +42,20 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # Nome de usuário do admin (não é segredo); entra também pelo e-mail.
+      - key: ADMIN_USERNAME
+        value: master-bareh-admin
+      # Chave dos dados pessoais cifrados (ADR 0020): o Render gera um valor aleatório de 256 bits
+      # uma única vez. Não regenerar: e-mails e nomes já gravados ficariam ilegíveis.
+      - key: PERSONAL_DATA_SECRET
+        generateValue: true
+      # Homologação: conta de demonstração do aluno (ADR 0021). Na VPS de produção fica desligada.
+      - key: DEMO_ACCOUNTS
+        value: "on"
+      - key: DEMO_STUDENT_USERNAME
+        value: aluno-master-bareh
+      - key: DEMO_STUDENT_PASSWORD
+        sync: false
 
 databases:
   - name: master-bareh-db
