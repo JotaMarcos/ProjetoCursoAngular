@@ -1,0 +1,40 @@
+<header class="mb-hero mb-4">
+  <p class="mb-eyebrow mb-1">Ajuda</p>
+  <h1 class="h2 mb-2">Glossário</h1>
+  <p class="mb-hero-lead mb-0">Palavras do site e da tecnologia explicadas de um jeito simples, com exemplos daqui mesmo.</p>
+</header>
+
+<form role="search" class="mb-4 col-lg-6" (submit)="$event.preventDefault()">
+  <label for="termo" class="form-label">Procurar uma palavra</label>
+  <input id="termo" name="termo" type="search" class="form-control form-control-lg" autocomplete="off"
+    placeholder="Ex.: matrícula, senha, API" [(ngModel)]="filter" aria-describedby="termo-total">
+  <p id="termo-total" class="form-text" role="status" aria-live="polite">
+    {{ total === 1 ? '1 palavra encontrada.' : total + ' palavras encontradas.' }}
+  </p>
+</form>
+
+@for (section of sections; track section.id) {
+  @if (visible(section).length) {
+    <section class="mb-5" [attr.aria-labelledby]="section.id">
+      <h2 [id]="section.id" class="h4 mb-1">{{ section.title }}</h2>
+      <p class="text-body-secondary">{{ section.intro }}</p>
+      <ul class="list-unstyled row row-cols-1 row-cols-md-2 g-3 mb-0">
+        @for (item of visible(section); track item.id) {
+          <li class="col">
+            <article class="mb-stat h-100" [attr.aria-labelledby]="item.id">
+              <h3 class="d-flex align-items-center gap-2 h6 mb-1" [id]="item.id">
+                <span class="fa-solid fa-fw {{ item.icon }} mb-glossary-icon" aria-hidden="true"></span>{{ item.term }}
+              </h3>
+              <p class="mb-1">{{ item.meaning }}</p>
+              <p class="small text-body-secondary mb-0"><span class="fw-semibold">Exemplo:&nbsp;</span>{{ item.example }}</p>
+            </article>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+@if (total === 0) {
+  <p class="text-body-secondary">Nenhuma palavra com "{{ filter }}". Tente outra, ou <button type="button" class="btn btn-link p-0 align-baseline" (click)="filter = ''">veja todas</button>.</p>
+}

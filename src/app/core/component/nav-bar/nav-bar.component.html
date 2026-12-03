@@ -39,6 +39,11 @@
       </ul>
 
       <ul class="navbar-nav align-items-lg-center">
+        <li class="nav-item">
+          <a [routerLink]="['/glossario']" routerLinkActive="active" class="nav-link" (click)="collapsed = true">
+            <span class="fa-regular fa-circle-question me-1" aria-hidden="true"></span>Ajuda
+          </a>
+        </li>
         @if (auth.user(); as user) {
           <li class="nav-item">
             <span class="navbar-text me-lg-3">
