@@ -40,7 +40,9 @@
 - **Cadastro de cursos** com validação de formulário (template-driven forms).
 - **Busca automática de imagem**: ao cadastrar, a API encontra na Wikipedia uma imagem do assunto do curso (ex.: *"Python para Iniciantes"* recebe o logo do Python). Detalhes em [Imagem automática](#-imagem-automática-no-cadastro).
 - **Edição e exclusão** de cursos, com dados persistidos no PostgreSQL.
-- **Login e perfis**: a lista é pública; **editor** cadastra e edita; **administrador** também exclui e gerencia usuários.
+- **Contas e perfis**: a lista é pública; o **aluno** cria a própria conta com qualquer e-mail (Gmail, Outlook e outros) e entra pelo e-mail ou pelo nome de usuário; **editor** cadastra e edita; **administrador** também exclui e gerencia usuários.
+- **Conta de demonstração** (homologação): botão *Experimentar como aluno* na tela de entrada, sem cadastro.
+- **Dados pessoais cifrados**: e-mail e nome ficam cifrados no banco (AES-256-GCM); senhas com hash scrypt.
 - **Tela de usuários** (administrador): criar, mudar perfil, desativar e redefinir senha. Desativar ou trocar a senha encerra as sessões abertas na hora.
 - **Auditoria**: toda criação, edição e exclusão fica registrada com autor, alterações e id da requisição.
 - **Página 404** para rotas inexistentes e redirecionamento da raiz para a lista.
@@ -184,7 +186,7 @@ Acesse **https://localhost**. No primeiro start o Nginx gera um certificado auto
 
 > Se as portas 80 e 443 estiverem ocupadas, defina `HTTP_PORT` e `HTTPS_PORT` no `.env`.
 
-**Primeiro acesso:** o serviço `migrate` cria o administrador com `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env` (só se ele ainda não existir; trocar essas variáveis depois não altera a senha). Entre em **Entrar**, no canto superior direito, e crie os editores em **Usuários**.
+**Primeiro acesso:** o serviço `migrate` cria o administrador com `ADMIN_EMAIL`, `ADMIN_USERNAME` e `ADMIN_PASSWORD` do `.env` (só se ele ainda não existir; trocar a senha no `.env` depois não altera a senha). Entre em **Entrar** com o nome de usuário (ex.: `master-bareh-admin`) ou o e-mail e crie os editores em **Usuários**. Para redefinir a senha do admin inicial para o `ADMIN_PASSWORD` atual: `docker compose run --rm migrate node dist/cli/setup.js reset-admin`. Com `DEMO_ACCOUNTS=on`, a conta `aluno-master-bareh` também é criada.
 
 ### Opção B: desenvolvimento (API e Angular fora do Docker)
 
@@ -205,7 +207,7 @@ npm start            # Terminal 2: app em http://localhost:4200 (proxy de /api p
 
 Decisão e limites na [ADR 0018](docs/adr/0018-homologacao-no-netlify-e-render.md). Toda a configuração está versionada: [`render.yaml`](render.yaml) (API, PostgreSQL 18, comandos e variáveis) e [`netlify.toml`](netlify.toml) (build, Node, proxy de `/api` e cabeçalhos de segurança).
 
-1. **Render:** *New > Blueprint*, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e cria o banco `master-bareh-db` e o serviço `master-bareh` (endereço `https://master-bareh.onrender.com`). Pede só `ADMIN_EMAIL` e `ADMIN_PASSWORD` (12+ caracteres), que não ficam no repositório. Daí em diante, cada commit na `main` publica de novo.
+1. **Render:** *New > Blueprint*, escolha este repositório e a branch `main`. O Render lê o `render.yaml` e cria o banco `master-bareh-db` e o serviço `master-bareh` (endereço `https://master-bareh.onrender.com`). Pede `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ caracteres) e `DEMO_STUDENT_PASSWORD` (8+), que não ficam no repositório; `PERSONAL_DATA_SECRET` é gerada pelo próprio Render. Num Blueprint já criado, a sincronização pede a `DEMO_STUDENT_PASSWORD`. Daí em diante, cada commit na `main` publica de novo.
 2. **Netlify:** *Add new site > Import an existing project*, escolha este repositório. Tudo vem do `netlify.toml`; o site fica em `https://master-bareh.netlify.app`.
 3. Valide pelo endereço do Netlify (a primeira chamada pode levar cerca de 1 minuto, porque a API gratuita hiberna):
    ```bash
@@ -247,6 +249,10 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`master-bareh
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | Falhas seguidas até bloquear a conta e duração do bloqueio |
 | `COOKIE_SECURE` | `true` em produção | Cookie só por HTTPS, com prefixo `__Host-`; em desenvolvimento (HTTP) fica `false` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | | Primeiro administrador, criado pelo `migrate` (senha com 12+ caracteres) |
+| `ADMIN_USERNAME` / `ADMIN_NAME` | `admin` / `Administrador` | Nome de usuário (neste projeto, `master-bareh-admin`) e nome do primeiro administrador |
+| `PERSONAL_DATA_SECRET` | | Obrigatória na API e no setup: 32+ caracteres aleatórios, chave de e-mail e nome cifrados ([0020](docs/adr/0020-dados-pessoais-cifrados-na-aplicacao.md)). Perder ou trocar torna os dados ilegíveis |
+| `DEMO_ACCOUNTS` | `off` | `on` cria e oferece a conta de demonstração do aluno ([0021](docs/adr/0021-conta-de-demonstracao-do-aluno.md)); nunca em produção |
+| `DEMO_STUDENT_USERNAME` / `DEMO_STUDENT_PASSWORD` | `aluno-master-bareh` / | Conta de demonstração (senha com 8+ caracteres, exceção só desta conta) |
 
 ---
 
@@ -261,16 +267,19 @@ Base: `/api` (em desenvolvimento, `http://127.0.0.1:3100/api`).
 | `POST` | `/courses` | editor, admin | Cria um curso (busca imagem se `imageUrl` for omitida) | `201` + `Location` | `400` · `401` · `403` · `409` código repetido · `413` |
 | `PUT` | `/courses/:id` | editor, admin | Atualiza um curso (o `id` sempre vem da URL) | `200` | `400` · `401` · `403` · `404` · `409` |
 | `DELETE` | `/courses/:id` | admin | Remove um curso | `204` | `401` · `403` · `404` |
-| `POST` | `/auth/login` | público | `{ email, password }`; devolve o usuário e grava o cookie de sessão | `200` | `400` · `401` · `429` |
+| `GET` | `/auth/options` | público | `{ registration, demo }`: o que a tela de entrada oferece | `200` | |
+| `POST` | `/auth/login` | público | `{ login, password }`, com `login` igual ao e-mail ou ao nome de usuário; devolve o usuário e grava o cookie de sessão | `200` | `400` · `401` · `429` |
+| `POST` | `/auth/register` | público | `{ name, username, email, password }`; cria um aluno e já entra | `201` | `400` · `409` e-mail ou usuário em uso · `429` |
+| `POST` | `/auth/demo` | público | Entra na conta de demonstração, sem senha (com `DEMO_ACCOUNTS=on`) | `200` | `404` · `429` |
 | `POST` | `/auth/logout` | público | Encerra a sessão e apaga o cookie | `204` | |
 | `GET` | `/auth/me` | logado | Usuário da sessão atual | `200` | `401` |
 | `GET` | `/users` | admin | Lista os usuários | `200` | `401` · `403` |
-| `POST` | `/users` | admin | `{ email, password, role }` com `role` igual a `admin` ou `editor` | `201` | `400` · `409` e-mail repetido |
-| `PATCH` | `/users/:id` | admin | Qualquer combinação de `{ role, active, password }` | `200` | `400` · `404` · `409` alterar o próprio acesso |
+| `POST` | `/users` | admin | `{ name, username, email, password, role }` com `role` igual a `admin`, `editor` ou `student` | `201` | `400` · `409` e-mail ou usuário repetido |
+| `PATCH` | `/users/:id` | admin | Qualquer combinação de `{ role, active, password }` | `200` | `400` · `404` · `409` alterar o próprio acesso, ou perfil e senha da conta demo |
 | `GET` | `/health/live` | público | O processo responde | `200` | |
 | `GET` | `/health/ready` | público | O banco também responde | `200` | `503` + `Retry-After` |
 
-`401` significa sem login (ou sessão vencida); `403`, perfil sem permissão ou `Origin` de outro site. O login responde sempre a mesma mensagem genérica para e-mail inexistente, senha errada, conta bloqueada ou desativada. Toda resposta traz `X-Request-Id`, o mesmo registrado nos logs do Nginx e da API.
+`401` significa sem login (ou sessão vencida); `403`, perfil sem permissão ou `Origin` de outro site. O login responde sempre a mesma mensagem genérica para conta inexistente, senha errada, conta bloqueada ou desativada. Toda resposta traz `X-Request-Id`, o mesmo registrado nos logs do Nginx e da API.
 
 ### Listagem e busca
 
@@ -304,7 +313,7 @@ Campos fora dessa lista são descartados. Campo opcional enviado como `""` é tr
 # Login: o cookie de sessão fica em cookies.txt (-c grava, -b envia)
 curl -c cookies.txt -X POST http://127.0.0.1:3100/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@example.com","password":"<ADMIN_PASSWORD do .env>"}'
+  -d '{"login":"master-bareh-admin","password":"<ADMIN_PASSWORD do .env>"}'
 
 curl -b cookies.txt -X POST http://127.0.0.1:3100/api/courses \
   -H "Content-Type: application/json" \
@@ -381,7 +390,9 @@ Controles mapeados para o [OWASP Top 10:2025](https://owasp.org/Top10/2025/) e a
 | Controle | Implementação | Referência |
 |---|---|---|
 | **Controle de acesso** | Leitura pública; escrita exige sessão; exclusão e usuários só para admin; regras centralizadas em `permissions` e verificadas na API (o frontend só esconde botões) | A01 Broken Access Control · CWE-285, CWE-862 |
-| **Autenticação** | Senha com scrypt (12+ caracteres), mensagem genérica e hash calculado mesmo para e-mail inexistente, bloqueio após 5 falhas, 20 tentativas por IP a cada 15 min | A07 Authentication Failures · CWE-204, CWE-307, CWE-916 |
+| **Dados pessoais** | E-mail e nome cifrados com AES-256-GCM (chaves por HKDF de `PERSONAL_DATA_SECRET`); e-mail localizado por índice cego HMAC-SHA-256; auditoria sem dado pessoal | A04 Cryptographic Failures · CWE-311, CWE-312 · LGPD art. 46 |
+| **Cadastro** | Perfil sempre aluno, qualquer que seja o corpo; validação com whitelist; 10 cadastros por IP por hora | A01 · CWE-269, CWE-915 |
+| **Autenticação** | Senha com scrypt (12+ caracteres; só a conta demo aceita 8), mensagem genérica e hash calculado mesmo para conta inexistente, bloqueio após 5 falhas, 20 tentativas por IP a cada 15 min | A07 Authentication Failures · CWE-204, CWE-307, CWE-916 |
 | **Sessão** | Token de 256 bits em cookie `HttpOnly`, `SameSite=Strict`, `Secure` com `__Host-`; só o SHA-256 no banco; revogada em logout, desativação e troca de senha | A07 · CWE-384, CWE-613, CWE-1004 |
 | **CSRF** | `SameSite=Strict`, corpo só JSON e `Origin` de outro host recusado em métodos de escrita | A01 · CWE-352 |
 | **Redirecionamento após login** | `returnUrl` aceita só caminho interno | A01 · CWE-601 |
@@ -435,7 +446,7 @@ API_URL=https://localhost/api/courses INSECURE=1 bash scripts/smoke-test.sh
 | **Backup** | `docker compose exec db pg_dump -U <POSTGRES_USER> <POSTGRES_DB> > backup.sql` |
 | **Rollback de schema** | `docker compose run --rm migrate node dist/cli/setup.js down` desfaz a última migration. |
 | **Atualização** | `git pull && docker compose up -d --build --wait`; as migrations pendentes rodam antes da API subir. |
-| **LGPD** | Dados pessoais: e-mail dos usuários (também no `audit_log` da criação) e hash de senha. Os logs mascaram `email`, `password` e cookies. Usuários são desativados, não excluídos, para manter a autoria; a base legal e o prazo de retenção devem ser definidos pelo controlador dos dados. |
+| **LGPD** | Dados pessoais: nome e e-mail dos usuários, cifrados no banco (o `audit_log` guarda só nome de usuário e perfil), e hash de senha. Os logs mascaram `email`, `password` e cookies. Usuários são desativados, não excluídos, para manter a autoria; a base legal e o prazo de retenção devem ser definidos pelo controlador dos dados. |
 | **Senha esquecida** | Não há recuperação por e-mail: o administrador redefine a senha em **Usuários**, o que também desbloqueia a conta. |
 
 ### Solução de problemas
