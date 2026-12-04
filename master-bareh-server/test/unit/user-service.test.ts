@@ -86,21 +86,21 @@ describe('UserService', () => {
 
   describe('conta de demonstração', () => {
     beforeEach(async () => {
-      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Toor@321' })).toBe('created');
+      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Demo#123' })).toBe('created');
     });
 
     test('é aluno, marcada como demo, com e-mail reservado e criada uma única vez', async () => {
-      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Toor@321' })).toBe('unchanged');
+      expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Demo#123' })).toBe('unchanged');
       expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh' })).toBe('unchanged');
       expect(users.users).toHaveLength(2);
       expect(users.users[1]).toMatchObject({ role: 'student', demo: true, email: 'aluno-master-bareh@demo.invalid' });
-      await expect(auth.login('aluno-master-bareh', 'Toor@321')).resolves.toMatchObject({ user: { demo: true } });
+      await expect(auth.login('aluno-master-bareh', 'Demo#123')).resolves.toMatchObject({ user: { demo: true } });
     });
 
     test('a senha segue DEMO_STUDENT_PASSWORD quando ela muda', async () => {
       expect(await service.ensureDemoStudent({ username: 'aluno-master-bareh', password: 'Toor#1234567' })).toBe('password-updated');
       await expect(auth.login('aluno-master-bareh', 'Toor#1234567')).resolves.toMatchObject({ user: { demo: true } });
-      await expect(auth.login('aluno-master-bareh', 'Toor@321')).rejects.toMatchObject({ kind: 'unauthorized' });
+      await expect(auth.login('aluno-master-bareh', 'Demo#123')).rejects.toMatchObject({ kind: 'unauthorized' });
     });
 
     test('sem senha no ambiente, a conta nasce mesmo assim e o botão entra', async () => {

@@ -248,15 +248,15 @@ describe('conta de demonstração', () => {
 
   test('POST /auth/demo entra como aluno demo; sem a conta, 404', async () => {
     expect((await call('POST', '/auth/demo')).status).toBe(404);
-    await createUser(testDb.db, 'aluno-master-bareh@demo.invalid', 'student', 'Toor@321', true);
+    await createUser(testDb.db, 'aluno-master-bareh@demo.invalid', 'student', 'Demo#123', true);
     const response = await call('POST', '/auth/demo');
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ username: 'aluno-master-bareh', role: 'student', demo: true });
-    expect((await call('POST', '/auth/login', { body: { login: 'aluno-master-bareh', password: 'Toor@321' } })).status).toBe(200);
+    expect((await call('POST', '/auth/login', { body: { login: 'aluno-master-bareh', password: 'Demo#123' } })).status).toBe(200);
   });
 
   test('admin não promove nem troca a senha da conta demo', async () => {
-    const demo = await createUser(testDb.db, 'aluno-master-bareh@demo.invalid', 'student', 'Toor@321', true);
+    const demo = await createUser(testDb.db, 'aluno-master-bareh@demo.invalid', 'student', 'Demo#123', true);
     expect((await call('PATCH', `/users/${demo.id}`, { cookie: adminCookie, body: { role: 'admin' } })).status).toBe(409);
     expect((await call('PATCH', `/users/${demo.id}`, { cookie: adminCookie, body: { password: 'nova-senha-12345' } })).status).toBe(409);
   });

@@ -4,7 +4,7 @@ Status: aceita
 Data: 2026-12-03
 
 ## Contexto
-Quem avalia o sistema (banca, cliente, pessoa curiosa) precisa ver a experiência do aluno sem se cadastrar. A credencial pedida, `aluno-master-bareh` com a senha `Toor@321`, tem 8 caracteres, abaixo do mínimo de 12 da 0004. Uma credencial conhecida publicamente não pode abrir nada além do que um aluno comum vê.
+Quem avalia o sistema (banca, cliente, pessoa curiosa) precisa ver a experiência do aluno sem se cadastrar. A credencial pedida, `aluno-master-bareh` com uma senha curta definida em `DEMO_STUDENT_PASSWORD`, tem 8 caracteres, abaixo do mínimo de 12 da 0004. Uma credencial conhecida publicamente não pode abrir nada além do que um aluno comum vê.
 
 ## Decisão
 - `DEMO_ACCOUNTS=on` liga a conta; o padrão é `off`. Ligada no `render.yaml` (homologação) e no `.env` de desenvolvimento; o Compose de produção usa `off` se a variável faltar.

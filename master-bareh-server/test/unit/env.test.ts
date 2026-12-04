@@ -66,7 +66,7 @@ describe('admin inicial e conta demo (ADRs 0019 e 0021)', () => {
   test('demo ligada sem senha não derruba o setup; senha curta é recusada', () => {
     expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on' }).DEMO_STUDENT_PASSWORD).toBeUndefined();
     expect(() => loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'curta' })).toThrow();
-    expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'Toor@321' }).DEMO_STUDENT_PASSWORD).toBe('Toor@321');
+    expect(loadAdminEnv({ DEMO_ACCOUNTS: 'on', DEMO_STUDENT_PASSWORD: 'Demo#123' }).DEMO_STUDENT_PASSWORD).toBe('Demo#123');
   });
 });
 describe('provedores de login (ADR 0022)', () => {

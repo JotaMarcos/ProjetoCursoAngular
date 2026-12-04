@@ -10,7 +10,9 @@
     "test:server": "npm --prefix master-bareh-server test",
     "db:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build db migrate",
     "db:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "hooks": "git config core.hooksPath .githooks",
+    "check:secrets": "node scripts/check-secrets.mjs --tracked"
   },
   "private": true,
   "engines": {
