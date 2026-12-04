@@ -55,6 +55,16 @@ describe('regras do catálogo do YouTube', () => {
     expect(isCourseCandidate(playlist('e', 'Curso de Go', 3))).toBe(false);
   });
 
+  test('canal de conteúdo misto: só playlists com a palavra exigida no título', () => {
+    const onlyCourses = ['curso', 'nível avançado'];
+    expect(isCourseCandidate(playlist('a', 'Curso Básico de Power BI'), onlyCourses)).toBe(true);
+    expect(isCourseCandidate(playlist('b', '[Excel] Nível Avançado'), onlyCourses)).toBe(true);
+    expect(isCourseCandidate(playlist('c', 'Dicas rápidas de Excel'), onlyCourses)).toBe(false);
+    expect(isCourseCandidate(playlist('d', 'Percurso do mês'), onlyCourses)).toBe(false);
+    expect(isCourseCandidate(playlist('e', 'Curso ao vivo'), onlyCourses)).toBe(false);
+    expect(isCourseCandidate(playlist('f', 'Dicas rápidas de Excel'), [])).toBe(true);
+  });
+
   test.each([
     ['PT1H2M3S', 3723],
     ['PT45S', 45],
@@ -174,6 +184,15 @@ describe('CatalogSyncService', () => {
     youtube.playlistsByChannel.set('UCaaaaaaaaaaaaaaaaaaaaaa', new Error('rede'));
     expect(await service.run(sources)).toMatchObject({ channels: 1, failedChannels: 1, retired: 0 });
     expect(catalog.courses.get('PL-java')!.available).toBe(true);
+  });
+
+  test('canal de conteúdo misto: playlist sem a palavra exigida nem busca as aulas', async () => {
+    const { youtube, catalog, service } = setup();
+    const lessonsSpy = vi.spyOn(youtube, 'lessons');
+    const mixed: ChannelSource[] = [{ ...sources[0]!, titleIncludes: ['curso'] }];
+    expect(await service.run(mixed)).toMatchObject({ created: 0, skipped: 2 });
+    expect(lessonsSpy).not.toHaveBeenCalled();
+    expect(catalog.courses.size).toBe(0);
   });
 
   test('cota esgotada interrompe a rodada', async () => {

@@ -4,8 +4,20 @@ import type { ChannelSource } from '../domain/youtube.js';
  * Canais brasileiros com playlists públicas e gratuitas (ADR 0026). Entrar ou sair desta lista é
  * decisão do responsável pelo projeto; um canal removido daqui deixa de ser atualizado e some do
  * catálogo em até 30 dias. Origem da lista: openspec/changes/catalogo-youtube/canais-candidatos.md.
- * "category" vale quando o título da playlist não indicar outra área.
+ * "category" vale quando o título da playlist não indicar outra área. "titleIncludes" limita canais
+ * de conteúdo misto às playlists de curso. Um endereço que não existir só gera aviso no log.
  */
+
+/** Palavras que marcam playlist de curso em canal de conteúdo misto. */
+const COURSE_WORDS = ['curso', 'cursos', 'aula', 'aulas', 'do zero', 'completo', 'completa', 'modulo', 'treinamento'];
+
+/** Disciplinas da Univesp que cabem nas categorias do catálogo. */
+const UNIVESP_SUBJECTS = [
+  'algoritmos', 'programacao', 'estruturas de dados', 'banco de dados', 'bancos de dados', 'engenharia de software',
+  'redes de computadores', 'sistemas operacionais', 'estatistica', 'ciencia de dados', 'aprendizado de maquina',
+  'administracao', 'contabilidade', 'gestao de projetos', 'empreendedorismo', 'marketing'
+];
+
 export const YOUTUBE_CHANNELS: readonly ChannelSource[] = [
   { ref: { id: 'UCjF0OccBT05WxsJb2zNkL4g' }, category: 'desenvolvimento' }, // DevDojo
   { ref: { username: 'Loianeg' }, category: 'desenvolvimento' }, // Loiane Groner
@@ -34,5 +46,17 @@ export const YOUTUBE_CHANNELS: readonly ChannelSource[] = [
   { ref: { id: 'UCqWo_iZvIALqgmXkzJ8S0Sg' }, category: 'desenvolvimento' }, // Zurubabel
   { ref: { id: 'UCEn6kONg6EC_Ylh0RlInsMw' }, category: 'desenvolvimento' }, // Universo Discreto
   { ref: { username: 'AllEletronicsGR' }, category: 'ti-e-software' }, // All Electronics
-  { ref: { handle: '@UnidayStudio' }, category: 'design' } // Uniday Studio (jogos e Blender)
+  { ref: { handle: '@UnidayStudio' }, category: 'design' }, // Uniday Studio (jogos e Blender)
+
+  // Ampliação de 2026-12-04: áreas sem canal e canais citados sem endereço conferido.
+  { ref: { handle: '@rocketseat' }, category: 'desenvolvimento', titleIncludes: COURSE_WORDS },
+  { ref: { handle: '@codigofontetv' }, category: 'desenvolvimento', titleIncludes: COURSE_WORDS },
+  { ref: { username: 'univesptv' }, category: 'ti-e-software', titleIncludes: UNIVESP_SUBJECTS }, // Univesp: disciplinas completas
+  { ref: { handle: '@HashtagTreinamentos' }, category: 'dados', titleIncludes: [...COURSE_WORDS, 'nivel basico', 'nivel intermediario', 'nivel avancado'] },
+  { ref: { handle: '@KarineLago' }, category: 'produtividade', titleIncludes: COURSE_WORDS }, // Excel, Word, PowerPoint
+  { ref: { handle: '@ebaconline' }, category: 'design', titleIncludes: COURSE_WORDS }, // EBAC: design, marketing, dados
+  { ref: { handle: '@NeilPatelBrasil' }, category: 'marketing', titleIncludes: COURSE_WORDS },
+  { ref: { handle: '@rdstation' }, category: 'marketing', titleIncludes: COURSE_WORDS },
+  { ref: { handle: '@MePoupe' }, category: 'financas', titleIncludes: COURSE_WORDS },
+  { ref: { handle: '@bancocentraldobrasil' }, category: 'financas', titleIncludes: COURSE_WORDS }
 ];

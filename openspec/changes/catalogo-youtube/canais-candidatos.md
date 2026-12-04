@@ -45,10 +45,29 @@ Rascunho para aprovação. Nenhum canal entra no catálogo sem aceite do respons
 | All Electronics | https://www.youtube.com/user/AllEletronicsGR | lógica digital, Arduino |
 | Uniday Studio | https://www.youtube.com/c/UnidayStudio | jogos, Blender |
 
-Citados em outras listas, sem endereço conferido: Rocketseat (React, Node), Código Fonte TV (conceitos).
+## Ampliação de 2026-12-04 (aprovada pelo responsável)
+Canais de conteúdo misto entram com filtro de título (`titleIncludes`): só viram curso as playlists com palavras como "curso", "aula", "do zero" ou "completo". O endereço é o @handle ou o usuário conhecido e ainda não foi conferido pela API: um endereço errado só gera aviso no log da sincronização ("Canal do YouTube não sincronizado") e não retira nada.
 
-## Áreas ainda sem canais
-Dados e análise (Excel, Power BI, SQL), Design (UX, Figma), Marketing, Produtividade e Finanças: a busca inicial não achou listas confiáveis de canais brasileiros com playlists completas. Próximo passo: busca por ferramenta e conferência canal a canal.
+| Canal | Endereço | Categoria padrão | Filtro |
+|---|---|---|---|
+| Rocketseat | @rocketseat | desenvolvimento | palavras de curso |
+| Código Fonte TV | @codigofontetv | desenvolvimento | palavras de curso |
+| Univesp | usuário univesptv [2] | TI e software | disciplinas que cabem nas categorias (algoritmos, banco de dados, estatística, administração, contabilidade...) |
+| Hashtag Treinamentos | @HashtagTreinamentos [3] | dados | palavras de curso e "Nível Básico/Intermediário/Avançado" |
+| Karine Lago | @KarineLago | produtividade | palavras de curso |
+| EBAC | @ebaconline | design | palavras de curso |
+| Neil Patel Brasil | @NeilPatelBrasil [4] | marketing | palavras de curso |
+| RD Station | @rdstation [4] | marketing | palavras de curso |
+| Me Poupe! | @MePoupe | finanças | palavras de curso |
+| Banco Central do Brasil | @bancocentraldobrasil | finanças | palavras de curso |
+
+Depois da primeira sincronização: conferir no log os canais que falharam e corrigir o endereço pelo id "UC..." do canal.
+
+## Áreas ainda fracas
+Design (UX, Figma) e Finanças: a busca não achou canal brasileiro com playlists de curso completo confirmadas. Acrescentar canal a canal conforme a contagem da primeira sincronização.
 
 ## Fontes
 [1] https://github.com/tanure/youtube-br-desenvolvimento (lista colaborativa; algumas entradas podem estar desatualizadas)
+[2] https://univesp.br/sites/58f6506869226e9479d38201/assets/688cc8e87c1bd13e5ed0c948/Boletim_Univesp_2025_.pdf
+[3] https://www.hashtagtreinamentos.com/?p=84326 (playlist "[Excel] Nível Avançado")
+[4] https://neilpatel.com/br/blog/cursos-de-marketing-digital-online/
