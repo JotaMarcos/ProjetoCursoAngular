@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
 import type { ExternalIdentity, IdentityProvider } from '../../src/modules/auth/application/ports.js';
-import { createUser, startTestApp, type TestApp } from '../support/app.js';
+import { createUser, login, startTestApp, type TestApp } from '../support/app.js';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../support/postgres.js';
 
 /** Provedor simulado: a ida devolve a URL com o state; a volta aceita qualquer código. */
@@ -91,6 +91,24 @@ describe('login com provedor', () => {
     const response = await get(path(state), withCookie ? cookie : undefined);
     expect(response.headers.get('location')).toBe(`/login?erro=${reason}`);
     expect(cookieNamed(response, 'mb_session')).toBeUndefined();
+  });
+
+  test('sequestro prévio de conta: a senha criada antes com o e-mail da vítima deixa de valer ao ligar o provedor', async () => {
+    // Atacante cadastra a conta com o e-mail da vítima (o cadastro não confirma o e-mail) e fica logado.
+    await createUser(testDb.db, 'maria@gmail.com', 'student');
+    const attacker = await login(app.baseUrl, 'maria@gmail.com');
+    expect((await get('/auth/me', attacker)).status).toBe(200);
+
+    // A dona do e-mail entra pelo Google: a conta é ligada e a senha do atacante cai.
+    const { state, cookie } = await start();
+    const callback = await get(`/auth/oauth/google/callback?code=abc&state=${state}`, cookie);
+    const owner = cookieNamed(callback, 'mb_session')!.split(';')[0]!;
+    expect((await get('/auth/me', owner)).status).toBe(200);
+    expect((await get('/auth/me', attacker)).status).toBe(401);
+    await expect(login(app.baseUrl, 'maria@gmail.com')).rejects.toThrow(/401/);
+
+    const audit = await testDb.db.selectFrom('audit_log').select('changes').orderBy('id', 'desc').executeTakeFirstOrThrow();
+    expect(audit.changes).toEqual({ identityLinked: 'google', passwordRevoked: true });
   });
 
   test('e-mail de admin não entra por provedor', async () => {

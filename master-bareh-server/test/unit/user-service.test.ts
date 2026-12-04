@@ -76,9 +76,9 @@ describe('UserService', () => {
 
   test('resetAdminPassword troca a senha do admin, encerra as sessões e recusa quem não é admin', async () => {
     const { token } = await auth.login('master-bareh-admin', PASSWORD);
-    expect(await service.resetAdminPassword('admin@cursos.test', 'Code#@!1439$10')).toBe(true);
+    expect(await service.resetAdminPassword('admin@cursos.test', 'senha-ficticia-de-teste-123')).toBe(true);
     expect(await auth.authenticate(token)).toBeNull();
-    await expect(auth.login('master-bareh-admin', 'Code#@!1439$10')).resolves.toMatchObject({ user: { role: 'admin' } });
+    await expect(auth.login('master-bareh-admin', 'senha-ficticia-de-teste-123')).resolves.toMatchObject({ user: { role: 'admin' } });
     await service.create(editorInput, admin);
     expect(await service.resetAdminPassword('editor@cursos.test', 'qualquer-senha-123')).toBe(false);
     expect(await service.resetAdminPassword('ninguem@cursos.test', 'qualquer-senha-123')).toBe(false);

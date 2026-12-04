@@ -66,7 +66,8 @@ export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher
       return id;
     },
     serializers: {
-      req: request => ({ id: request.id, method: request.method, url: request.url }),
+      // Retorno do login externo: code e state ficam fora do log (CWE-532).
+      req: request => ({ id: request.id, method: request.method, url: request.url?.startsWith('/api/auth/oauth/') ? request.url.split('?')[0] : request.url }),
       res: response => ({ statusCode: response.statusCode })
     },
     autoLogging: { ignore: request => request.url?.startsWith('/api/health') ?? false }
@@ -84,6 +85,11 @@ export function createApp({ env, db, cipher, logger, imageFinder, passwordHasher
   }));
   app.use(express.json({ limit: '10kb' }));
   app.use(sameOriginOnly(env.ALLOWED_ORIGINS));
+  // Respostas da API podem ter dados pessoais (/auth/me, /users): nenhum cache, nem do navegador nem de proxy (CWE-525).
+  app.use('/api', (_request, response, next) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   const users = new PgUserRepository(db, cipher);
   const sessions = new PgSessionStore(db, cipher);

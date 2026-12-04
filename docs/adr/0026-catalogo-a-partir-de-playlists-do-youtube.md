@@ -1,6 +1,6 @@
 # 0026 · Catálogo a partir de playlists públicas do YouTube
 
-Status: proposta
+Status: aceita
 Data: 2026-12-04
 
 ## Contexto

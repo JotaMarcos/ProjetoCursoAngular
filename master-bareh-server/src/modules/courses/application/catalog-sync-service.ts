@@ -70,8 +70,14 @@ export class CatalogSyncService {
       throw new Error('Canal não encontrado no YouTube');
     }
     const channelId = await this.repository.saveChannel(channel);
+    const playlists = await this.youtube.playlists(channel.channelId);
+    if (playlists.length === 0) {
+      // Canal sem nenhuma playlist pública é mais provável falha do que decisão do autor: não retira
+      // nada agora. Se for de verdade, os cursos saem pela regra dos 30 dias sem atualização.
+      throw new Error('Canal sem playlists públicas na resposta do YouTube');
+    }
     const kept: string[] = [];
-    for (const playlist of await this.youtube.playlists(channel.channelId)) {
+    for (const playlist of playlists) {
       if (!isCourseCandidate(playlist)) {
         report.skipped++;
         continue;

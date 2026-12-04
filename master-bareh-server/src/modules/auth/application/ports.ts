@@ -49,7 +49,7 @@ export interface UserRepository {
 export interface SessionStore {
   create(tokenHash: Buffer, userId: number, expiresAt: Date): Promise<void>;
   /** Só devolve sessão não expirada de usuário ativo. */
-  find(tokenHash: Buffer, now: Date): Promise<{ user: User; expiresAt: Date } | null>;
+  find(tokenHash: Buffer, now: Date): Promise<{ user: User; expiresAt: Date; createdAt: Date } | null>;
   extend(tokenHash: Buffer, expiresAt: Date): Promise<void>;
   delete(tokenHash: Buffer): Promise<void>;
   deleteForUser(userId: number): Promise<void>;

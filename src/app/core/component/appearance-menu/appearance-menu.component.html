@@ -1,0 +1,41 @@
+<div class="mb-appearance">
+  <button #toggle type="button" class="nav-link mb-appearance-toggle" (click)="open = !open"
+    aria-controls="painel-aparencia" [attr.aria-expanded]="open">
+    <span class="fa-solid fa-circle-half-stroke me-1" aria-hidden="true"></span>Aparência
+  </button>
+
+  @if (open) {
+    <!-- A navegação é sempre escura; o painel segue o tema da página para mostrar o resultado da escolha. -->
+    <div id="painel-aparencia" class="mb-appearance-panel" role="group" aria-labelledby="titulo-aparencia"
+      [attr.data-bs-theme]="theme.effectiveMode()">
+      <h2 id="titulo-aparencia" class="h6 mb-3">Aparência do site</h2>
+
+      <fieldset class="mb-3">
+        <legend class="small fw-semibold mb-2">Modo de cor</legend>
+        @for (mode of modes; track mode.value) {
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="theme-mode" [id]="'modo-' + mode.value"
+              [checked]="theme.mode() === mode.value" (change)="setMode(mode.value, mode.label)">
+            <label class="form-check-label" [for]="'modo-' + mode.value">{{ mode.label }}</label>
+          </div>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend class="small fw-semibold mb-2">Cor de destaque</legend>
+        @for (accent of accents; track accent.value) {
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="theme-accent" [id]="'destaque-' + accent.value"
+              [checked]="theme.accent() === accent.value" (change)="setAccent(accent.value, accent.label)">
+            <label class="form-check-label d-flex align-items-center gap-2" [for]="'destaque-' + accent.value">
+              <span class="mb-accent-swatch" [attr.data-swatch]="accent.value" aria-hidden="true"></span>{{ accent.label }}
+            </label>
+          </div>
+        }
+      </fieldset>
+
+      <p class="small text-body-secondary mt-3 mb-0">A escolha fica guardada neste navegador.</p>
+    </div>
+  }
+  <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
+</div>

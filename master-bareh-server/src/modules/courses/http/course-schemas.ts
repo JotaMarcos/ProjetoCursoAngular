@@ -35,8 +35,12 @@ export const courseInputSchema = z.object({
   duration: optional(z.number().int().min(0).max(100000)),
   code: optional(z.string().trim().max(20).regex(/^[A-Za-z0-9-]+$/, 'Use apenas letras, números e hífen')),
   releaseDate: optional(z.iso.date()),
-  // Só imagens locais ou HTTPS: rejeita javascript:, data: e http (CWE-79).
-  imageUrl: optional(z.string().trim().max(300).regex(/^(\/assets\/[\w\-./]+|https:\/\/[^\s"'<>]+)$/, 'URL de imagem não permitida')),
+  // Só imagens locais ou HTTPS dos domínios liberados na CSP: rejeita javascript:, data:, http (CWE-79)
+  // e imagem de terceiros, que serviria de pixel de rastreio onde a CSP não estivesse (CWE-20).
+  imageUrl: optional(z.string().trim().max(300).regex(
+    /^(\/assets\/[\w\-./]+|https:\/\/(upload\.wikimedia\.org|thumb\.wikimedia\.org|i\.ytimg\.com)\/[^\s"'<>]+)$/,
+    'Use uma imagem da Wikipedia (upload.wikimedia.org) ou deixe em branco para buscar automaticamente.'
+  )),
   headline: optional(z.string().trim().min(1).max(160)),
   level: z.enum(LEVELS).optional(),
   instructor: optional(z.string().trim().min(1).max(100)),

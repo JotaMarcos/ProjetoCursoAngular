@@ -154,10 +154,18 @@ describe('CatalogSyncService', () => {
   test('playlist apagada ou com poucas aulas públicas sai do catálogo na rodada seguinte', async () => {
     const { youtube, catalog, service } = setup();
     await service.run(sources);
-    youtube.playlistsByChannel.set('UCaaaaaaaaaaaaaaaaaaaaaa', []);
+    youtube.playlistsByChannel.set('UCaaaaaaaaaaaaaaaaaaaaaa', [playlist('PL-live', 'Lives')]);
     youtube.lessonsByPlaylist.set('PL-excel', lessons(2));
     expect(await service.run(sources)).toMatchObject({ retired: 2, created: 0 });
     expect([...catalog.courses.values()].every(entry => !entry.available)).toBe(true);
+  });
+
+  test('canal que volta sem nenhuma playlist não retira nada (falha provável; vale a regra dos 30 dias)', async () => {
+    const { youtube, catalog, service } = setup();
+    await service.run(sources);
+    youtube.playlistsByChannel.set('UCaaaaaaaaaaaaaaaaaaaaaa', []);
+    expect(await service.run(sources)).toMatchObject({ failedChannels: 1, retired: 0 });
+    expect(catalog.courses.get('PL-java')!.available).toBe(true);
   });
 
   test('canal que falha não retira nada; os outros seguem', async () => {
@@ -212,6 +220,19 @@ describe('YoutubeDataApi', () => {
     const denied = new YoutubeDataApi({ apiKey: 'chave-de-teste-1234567890', fetchImpl: (async () => json({ error: { errors: [{ reason: 'keyInvalid' }] } }, 400)) as typeof fetch });
     await expect(denied.playlists('UC1')).rejects.toThrow(/400 em playlists \(keyInvalid\)/);
     await expect(denied.playlists('UC1')).rejects.not.toThrow(/chave-de-teste/);
+  });
+
+  test('404 nas playlists do canal é erro (não lista vazia); 404 numa playlist é "sumiu"', async () => {
+    const api = new YoutubeDataApi({ apiKey: 'chave-de-teste-1234567890', fetchImpl: (async () => json({ error: { errors: [{ reason: 'channelNotFound' }] } }, 404)) as typeof fetch });
+    await expect(api.playlists('UC1')).rejects.toThrow(/404 em playlists/);
+    await expect(api.lessons('PL1')).resolves.toEqual([]);
+  });
+
+  test('a chave vai no cabeçalho, nunca na URL', async () => {
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => json({ items: [] }));
+    await new YoutubeDataApi({ apiKey: 'chave-de-teste-1234567890', fetchImpl: fetchImpl as unknown as typeof fetch }).findChannel({ id: 'UC1' });
+    expect(String(fetchImpl.mock.calls[0]![0])).not.toContain('chave-de-teste');
+    expect((fetchImpl.mock.calls[0]![1]!.headers as Record<string, string>)['X-Goog-Api-Key']).toBe('chave-de-teste-1234567890');
   });
 
   test('canal pelo @handle, com o endereço público do canal', async () => {

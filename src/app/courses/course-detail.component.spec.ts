@@ -106,6 +106,9 @@ describe('CourseDetailComponent', () => {
       const iframe = root.querySelector('iframe')!;
       expect(iframe.src).toBe('https://www.youtube-nocookie.com/embed/aaaaaaaaaaa?rel=0');
       expect(iframe.title).toBe('Aula 1: Instalando o Java');
+      // O player não pode navegar a página do site (sem allow-top-navigation).
+      expect(iframe.getAttribute('sandbox')).not.toContain('allow-top-navigation');
+      expect(iframe.getAttribute('sandbox')).toContain('allow-scripts');
       expect(root.textContent).toContain('12:34');
       expect(root.textContent).toContain('1:02:03');
     });

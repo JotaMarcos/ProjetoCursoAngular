@@ -81,7 +81,7 @@ Visibilidade em um único lugar, `visibleCourse` (`course-row.ts`): `available` 
 
 A chave da API nunca aparece em mensagem de erro nem no log.
 
-**Segurança no navegador:** a CSP libera só `frame-src https://www.youtube-nocookie.com` e imagens de `https://i.ytimg.com`; a miniatura é validada no domínio (`safeThumbnail`) e o `videoId` no front (`^[A-Za-z0-9_-]{11}$`) antes de virar endereço do player.
+**Segurança no navegador:** a CSP libera só `frame-src https://www.youtube-nocookie.com` e imagens de `https://i.ytimg.com`; a miniatura é validada no domínio (`safeThumbnail`) e o `videoId` no front (`^[A-Za-z0-9_-]{11}$`) antes de virar endereço do player. O iframe tem `sandbox` sem `allow-top-navigation`: o player toca e abre o YouTube em outra aba, mas não navega a página do site.
 
 ## 4. Escala e confiabilidade
 

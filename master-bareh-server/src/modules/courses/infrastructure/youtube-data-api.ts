@@ -93,7 +93,8 @@ export class YoutubeDataApi implements YoutubeCatalog {
   }
 
   async lessons(playlistId: string): Promise<Lesson[]> {
-    const items = await this.all<ApiPlaylistItem>('playlistItems', { part: 'snippet,contentDetails,status', playlistId });
+    // Playlist que sumiu responde 404: sem aulas, o curso cai pelo mínimo de aulas.
+    const items = await this.all<ApiPlaylistItem>('playlistItems', { part: 'snippet,contentDetails,status', playlistId }, true);
     const listed = items.filter(item => item.contentDetails?.videoId && item.status?.privacyStatus === 'public');
 
     // Vídeo público na playlist ainda pode ter a incorporação desligada pelo autor.
@@ -125,11 +126,11 @@ export class YoutubeDataApi implements YoutubeCatalog {
     return lessons;
   }
 
-  private async all<T>(resource: string, params: Record<string, string>): Promise<T[]> {
+  private async all<T>(resource: string, params: Record<string, string>, notFoundIsEmpty = false): Promise<T[]> {
     const items: T[] = [];
     let pageToken: string | undefined;
     for (let page = 0; page < MAX_PAGES; page++) {
-      const result = await this.get<T>(resource, { ...params, maxResults: String(PAGE_SIZE), ...(pageToken ? { pageToken } : {}) });
+      const result = await this.get<T>(resource, { ...params, maxResults: String(PAGE_SIZE), ...(pageToken ? { pageToken } : {}) }, notFoundIsEmpty);
       items.push(...(result.items ?? []));
       pageToken = result.nextPageToken;
       if (!pageToken) {
@@ -139,12 +140,20 @@ export class YoutubeDataApi implements YoutubeCatalog {
     return items;
   }
 
-  private async get<T>(resource: string, params: Record<string, string>): Promise<ApiPage<T>> {
-    const url = `${BASE_URL}/${resource}?${new URLSearchParams({ ...params, key: this.apiKey })}`;
+  /**
+   * notFoundIsEmpty: só onde 404 significa "isto sumiu" (playlist). Em canais e listas de playlists,
+   * 404 é erro: virar lista vazia retiraria todos os cursos do canal.
+   */
+  private async get<T>(resource: string, params: Record<string, string>, notFoundIsEmpty = false): Promise<ApiPage<T>> {
+    // A chave vai no cabeçalho, não na URL, para não ficar em logs de proxies no caminho.
+    const url = `${BASE_URL}/${resource}?${new URLSearchParams(params)}`;
     for (let attempt = 1; ; attempt++) {
       let response: Response;
       try {
-        response = await this.fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+        response = await this.fetchImpl(url, {
+          headers: { Accept: 'application/json', 'X-Goog-Api-Key': this.apiKey },
+          signal: AbortSignal.timeout(TIMEOUT_MS)
+        });
       } catch (error) {
         if (attempt < 3) {
           await delay(attempt * 1000);
@@ -160,7 +169,7 @@ export class YoutubeDataApi implements YoutubeCatalog {
       if (response.status === 403 && (reason === 'quotaExceeded' || reason === 'rateLimitExceeded' || reason === 'dailyLimitExceeded')) {
         throw new YoutubeQuotaError();
       }
-      if (response.status === 404) {
+      if (response.status === 404 && notFoundIsEmpty) {
         return { items: [] };
       }
       if (response.status >= 500 && attempt < 3) {
