@@ -17,6 +17,8 @@ Textos de interface e documentação em português (Brasil), sem travessão; nom
 | `npm run db:up` · `npm run db:down` | PostgreSQL de desenvolvimento no Docker e serviço `migrate` (migrations, admin inicial, conta demo) |
 | `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build migrate` | Reaplicar migrations novas no banco de desenvolvimento |
 | `npm run server` | API em modo de desenvolvimento, lendo `master-bareh-server/.env` |
+| `npm run hooks` | Uma vez por clone: liga os ganchos de `.githooks/`, que bloqueiam commit (arquivos ou mensagem) com valor secreto dos `.env` locais |
+| `npm run check:secrets` | Procura os valores secretos dos `.env` locais em todos os arquivos versionados |
 
 - `master-bareh-server/.env` precisa do mesmo `PERSONAL_DATA_SECRET` do `.env` da raiz: o setup cifrou os dados com ele.
 - Com um PostgreSQL já na porta 5432: `DEV_DB_PORT=5433` no `.env` da raiz e `PGPORT=5433` em `master-bareh-server/.env`.
@@ -83,6 +85,7 @@ Visual: tokens `--mb-*` em `src/design-system.css`, sobre o Bootstrap 5.3. Cor n
 
 ## Armadilhas conhecidas
 
+- **Segredos:** o repositório é público. Senha real (admin, conta demo, banco) e chaves ficam só nos `.env` locais e no painel do Render; em teste e em documentação, valor fictício. O gancho de `npm run hooks` confere isso a cada commit, sem mostrar o valor. Senhas de usuários vão para o banco só como hash `scrypt` (parâmetros da OWASP, sal aleatório), nunca em texto nem cifradas de forma reversível.
 - **Testes da API:** `TRUNCATE users ... CASCADE` apaga também os cursos (chave `created_by`). Quando o teste precisa dos cursos das migrations, crie os usuários uma vez no `beforeAll` e limpe só `enrollments` e `audit_log`.
 - **SQL:** em `ORDER BY ... DESC`, `NULL` vem primeiro; use `coalesce` em expressões booleanas. Com join, qualifique as colunas (`courses.name`). Valor novo de enum não pode ser usado na mesma transação em que foi criado (compare com `::text`).
 - **Angular:** espaço que fica só entre dois elementos some no template; use `&nbsp;` ou deixe o espaço dentro do texto.
