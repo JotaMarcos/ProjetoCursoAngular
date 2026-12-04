@@ -76,6 +76,69 @@
   --mb-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
 }
 
+/* ---------- Paletas de destaque (ADR 0027) ----------
+ * data-mb-accent no <html> troca só a cor de ação, links, foco e gráficos. Contraste de cada
+ * paleta medido no claro e no escuro (docs/design-system.md, "Paletas de destaque").
+ * O seletor descendente cobre trechos com tema fixo, como a navegação sempre escura.
+ */
+[data-mb-accent='teal'][data-bs-theme='light'],
+[data-mb-accent='teal'] [data-bs-theme='light'] {
+  --mb-brand-indigo: #0f766e;
+  --mb-brand-indigo-strong: #115e59;
+  --mb-brand-indigo-soft: #ccfbf1;
+  --mb-chart-series: #0f766e;
+}
+
+[data-mb-accent='teal'][data-bs-theme='dark'],
+[data-mb-accent='teal'] [data-bs-theme='dark'] {
+  --mb-brand-indigo: #5eead4;
+  --mb-brand-indigo-strong: #99f6e4;
+  --mb-brand-indigo-soft: #042f2e;
+  --mb-chart-series: #2dd4bf;
+}
+
+[data-mb-accent='amber'][data-bs-theme='light'],
+[data-mb-accent='amber'] [data-bs-theme='light'] {
+  --mb-brand-indigo: #b45309;
+  --mb-brand-indigo-strong: #92400e;
+  --mb-brand-indigo-soft: #fef3c7;
+  --mb-chart-series: #b45309;
+}
+
+[data-mb-accent='amber'][data-bs-theme='dark'],
+[data-mb-accent='amber'] [data-bs-theme='dark'] {
+  --mb-brand-indigo: #fbbf24;
+  --mb-brand-indigo-strong: #fde68a;
+  --mb-brand-indigo-soft: #422006;
+  --mb-chart-series: #f59e0b;
+}
+
+/* Alto contraste: além da cor, texto secundário vira texto principal, bordas mais fortes e links sublinhados. */
+[data-mb-accent='contrast'][data-bs-theme='light'],
+[data-mb-accent='contrast'] [data-bs-theme='light'] {
+  --mb-brand-indigo: #1e3a8a;
+  --mb-brand-indigo-strong: #172554;
+  --mb-brand-indigo-soft: #dbeafe;
+  --mb-chart-series: #1e3a8a;
+  --mb-text-muted: #0f172a;
+  --mb-border: #475569;
+}
+
+[data-mb-accent='contrast'][data-bs-theme='dark'],
+[data-mb-accent='contrast'] [data-bs-theme='dark'] {
+  --mb-brand-indigo: #fde047;
+  --mb-brand-indigo-strong: #fef08a;
+  --mb-brand-indigo-soft: #1c1917;
+  --mb-chart-series: #fde047;
+  --mb-text-muted: #e2e8f0;
+  --mb-border: #94a3b8;
+}
+
+[data-mb-accent='contrast'] a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* ---------- Camada 2: Bootstrap herda os tokens ---------- */
 :root,
 [data-bs-theme='light'],
@@ -460,6 +523,57 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
 .mb-course-description {
   white-space: pre-line;
 }
+
+/* Painel "Aparência" (ADR 0027). */
+.mb-appearance {
+  position: relative;
+}
+
+.mb-appearance-toggle {
+  background: none;
+  border: 0;
+  min-height: 44px;
+}
+
+.mb-appearance-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1050;
+  width: 18rem;
+  padding: 1rem;
+  color: var(--mb-text);
+  background: var(--mb-surface-raised);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius);
+  box-shadow: var(--mb-shadow);
+}
+
+.mb-appearance-panel .form-check {
+  min-height: 2rem;
+}
+
+/* No menu recolhido do celular, o painel entra no fluxo em vez de flutuar sobre a tela. */
+@media (max-width: 991.98px) {
+  .mb-appearance-panel {
+    position: static;
+    width: auto;
+    margin: 0.25rem 0 0.75rem;
+  }
+}
+
+.mb-accent-swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 1px solid var(--mb-text-muted);
+}
+
+.mb-accent-swatch[data-swatch='indigo'] { background: #4338ca; }
+.mb-accent-swatch[data-swatch='teal'] { background: #0f766e; }
+.mb-accent-swatch[data-swatch='amber'] { background: #b45309; }
+.mb-accent-swatch[data-swatch='contrast'] { background: linear-gradient(135deg, #000 50%, #fde047 50%); }
 
 /* Curso do YouTube (ADR 0026): player, lista de aulas e crédito ao autor. */
 .mb-youtube-mark {

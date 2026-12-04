@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { AuthService } from './auth/auth.service';
+import { ThemeService } from './core/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -13,7 +14,8 @@ export class AppComponent {
   constructor() {
     // Descobre se já existe sessão (cookie) sem atrasar a abertura da lista pública.
     inject(AuthService).ensureLoaded();
-    followSystemTheme();
+    // Tema escolhido (ou o do dispositivo), acompanhando mudanças do sistema (ADR 0027).
+    inject(ThemeService);
   }
 
   /** O href "#conteudo" mudaria a rota (base href "/"): move o foco sem navegar. */
@@ -21,15 +23,4 @@ export class AppComponent {
     event.preventDefault();
     document.getElementById('conteudo')?.focus();
   }
-}
-
-/** Tema claro ou escuro do Bootstrap conforme a preferência do sistema, inclusive se ela mudar. */
-function followSystemTheme(): void {
-  if (typeof window.matchMedia !== 'function') {
-    return;
-  }
-  const dark = window.matchMedia('(prefers-color-scheme: dark)');
-  const apply = () => document.documentElement.setAttribute('data-bs-theme', dark.matches ? 'dark' : 'light');
-  apply();
-  dark.addEventListener('change', apply);
 }

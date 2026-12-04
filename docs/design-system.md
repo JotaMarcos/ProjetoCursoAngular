@@ -58,6 +58,19 @@ O cabeçalho da lista (`.mb-hero`) une os três num gradiente marinho, índigo e
 
 Toda cor nova entra com o cálculo de contraste nesta tabela. O cinza padrão do Bootstrap (`#6c757d`) não entra: mede 3,78:1 no tema escuro e 4,48:1 no fundo claro da página; `.btn-secondary` e `.btn-outline-secondary` usam os tokens de texto.
 
+### Paletas de destaque (ADR 0027)
+
+Escolhidas no painel "Aparência" e aplicadas por `data-mb-accent` no `<html>`. Cada uma troca só `--mb-brand-indigo` (ação, links, foco), `-strong` (hover), `-soft` (fundo de chip) e `--mb-chart-series`. Alto contraste também iguala o texto secundário ao principal, reforça as bordas e sublinha os links. Medido em 2026-12-04 (WCAG 2.x), menor valor de cada paleta:
+
+| Paleta | Claro (cor / forte / suave / gráfico) | Escuro | Menor contraste claro | Menor contraste escuro |
+|---|---|---|---|---|
+| Índigo (padrão) | `#4338ca` / `#3730a3` / `#e0e7ff` / `#4338ca` | `#a5b4fc` / `#c7d2fe` / `#1e1b4b` / `#818cf8` | 6,41 (cor sobre chip) | 5,95 (gráfico) |
+| Verde-azulado | `#0f766e` / `#115e59` / `#ccfbf1` / `#0f766e` | `#5eead4` / `#99f6e4` / `#042f2e` / `#2dd4bf` | 4,86 (cor sobre chip) | 9,53 (gráfico) |
+| Âmbar | `#b45309` / `#92400e` / `#fef3c7` / `#b45309` | `#fbbf24` / `#fde68a` / `#422006` / `#f59e0b` | 4,51 (cor sobre chip) | 8,26 (gráfico) |
+| Alto contraste | `#1e3a8a` / `#172554` / `#dbeafe` / `#1e3a8a` | `#fde047` / `#fef08a` / `#1c1917` / `#fde047` | 8,49 (cor sobre chip) | 13,27 (cor sobre chip) |
+
+Conferências por paleta e modo: texto/link sobre o fundo e sobre o cartão, hover sobre o cartão, texto do botão sobre a cor e sobre o hover, cor sobre o fundo suave (4,5:1 cada) e gráfico sobre o cartão (3:1). O Âmbar no claro passa com folga mínima (4,51 sobre o chip): qualquer ajuste nele exige nova medição.
+
 ### Auditoria
 
 Conferido em 2026-12-03, nos temas claro e escuro, em 11 telas (vitrine, curso, entrar, criar conta, glossário, meu painel, meus cursos, painel do administrador, gerenciar cursos, cadastrar curso, usuários): axe-core (WCAG 2.0, 2.1 e 2.2, A e AA, e boas práticas) sem violações; nenhuma rolagem horizontal em 320 px (WCAG 1.4.10); foco visível em toda a ordem de tabulação (WCAG 2.4.7), incluindo os cartões (contorno no cartão por `:focus-within`). Leitor de tela real (NVDA, VoiceOver) ainda não testado.
