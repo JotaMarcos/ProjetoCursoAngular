@@ -78,13 +78,13 @@ echo; echo "${BOLD}1. Leitura${RESET}"
 status=$(request GET "" "")
 expect_status "GET /courses lista os cursos" 200 "$status"
 count=$(field total)
-[ "$count" -ge 1 ] 2>/dev/null && ok "lista contém $count curso(s)" || fail "lista de cursos" "nenhum curso retornado"
+# Sem chave do YouTube o catálogo pode estar vazio (os cursos de exemplo saíram na migration 0013).
+[ "$count" -ge 0 ] 2>/dev/null && ok "lista responde com total de $count curso(s)" || fail "lista de cursos" "total ausente: '$count'"
 
 status=$(request GET "?q=angul&pageSize=2" "")
 expect_status "GET /courses?q= busca textual" 200 "$status"
 [ "$(field pageSize)" = "2" ] && ok "busca paginada devolve pageSize 2 e total $(field total)" || fail "paginação" "pageSize: '$(field pageSize)'"
 
-expect_status "GET /courses/1 existente" 200 "$(request GET /1 "")"
 expect_status "GET /courses/999999 inexistente" 404 "$(request GET /999999 "")"
 expect_status "GET /courses/abc id inválido" 400 "$(request GET /abc "")"
 
@@ -96,6 +96,7 @@ NEW_ID=$(field id)
 [ -z "$(field isAdmin)" ] && ok "campo extra 'isAdmin' descartado" || fail "whitelist de campos" "isAdmin foi gravado"
 IMAGE=$(field imageUrl)
 [ -n "$IMAGE" ] && ok "imagem preenchida automaticamente: $IMAGE" || fail "busca automática de imagem" "imageUrl vazio"
+expect_status "GET /courses/$NEW_ID existente" 200 "$(request GET "/$NEW_ID" "")"
 
 expect_status "POST sem campos obrigatórios" 400 "$(request POST "" '{"name":"Incompleto"}')"
 expect_status "POST com preço em texto" 400 "$(request POST "" '{"name":"X","description":"d","price":"10","rating":3}')"

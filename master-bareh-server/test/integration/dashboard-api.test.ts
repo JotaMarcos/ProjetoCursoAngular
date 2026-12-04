@@ -1,10 +1,11 @@
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
+import { down as restoreSampleCourses } from '../../src/shared/db/migrations/0013-remover-cursos-de-exemplo.js';
 import { createUser, login, startTestApp, type TestApp } from '../support/app.js';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../support/postgres.js';
 
-// Banco com os 16 cursos das migrations; matrículas montadas no beforeAll.
+// Os 16 cursos de exemplo, devolvidos pelo down da 0013; matrículas montadas no beforeAll.
 let testDb: TestDatabase;
 let app: TestApp;
 let admin: string;
@@ -28,6 +29,7 @@ const idOf = async (code: string) =>
 
 beforeAll(async () => {
   testDb = await startTestDatabase();
+  await restoreSampleCourses(testDb.db);
   app = await startTestApp(testDb.db);
   await createUser(testDb.db, 'admin@cursos.test', 'admin');
   await createUser(testDb.db, 'editor@cursos.test', 'editor');

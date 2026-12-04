@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import { NO_MIGRATIONS } from 'kysely/migration';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
+import * as sampleCourses from '../../src/shared/db/migrations/0013-remover-cursos-de-exemplo.js';
 import { assertMigrationSucceeded, createMigrator } from '../../src/shared/db/migrator.js';
 import { startTestDatabase, stopTestDatabase, testCipher, type TestDatabase } from '../support/postgres.js';
 
@@ -16,13 +17,29 @@ const tables = async () => (await sql<{ table_name: string }>`
   ORDER BY table_name
 `.execute(testDb.db)).rows.map(row => row.table_name);
 
-test('aplica todas as migrations e carrega os 16 cursos e as 8 categorias iniciais', async () => {
+const courseCount = async () =>
+  Number((await testDb.db.selectFrom('courses').select(eb => eb.fn.countAll<number>().as('count')).executeTakeFirstOrThrow()).count);
+
+test('aplica todas as migrations: 8 categorias e catálogo sem os cursos de exemplo', async () => {
   expect(await tables()).toEqual(['audit_log', 'categories', 'courses', 'enrollments', 'lessons', 'sessions', 'user_identities', 'users', 'youtube_channels']);
-  const { count } = await testDb.db.selectFrom('courses').select(eb => eb.fn.countAll<number>().as('count')).executeTakeFirstOrThrow();
-  expect(Number(count)).toBe(16);
-  const uncategorized = await testDb.db.selectFrom('courses').select('id').where('category_id', 'is', null).execute();
-  expect(uncategorized).toEqual([]);
+  expect(await courseCount()).toBe(0);
   expect(await testDb.db.selectFrom('categories').select('slug').orderBy('position').execute()).toHaveLength(8);
+});
+
+test('0013 retira só os cursos de exemplo; o down devolve os 16 com categoria', async () => {
+  const own = await testDb.db.insertInto('courses')
+    .values({ name: 'Curso próprio', description: 'Oferecido pela equipe.', price: 0, rating: 5, code: 'PROPRIO-1', image_url: '/assets/images/x.png' } as never)
+    .returning('id')
+    .executeTakeFirstOrThrow();
+
+  await sampleCourses.down(testDb.db);
+  expect(await courseCount()).toBe(17);
+  const uncategorized = await testDb.db.selectFrom('courses').select('id').where('category_id', 'is', null).where('code', '<>', 'PROPRIO-1').execute();
+  expect(uncategorized).toEqual([]);
+
+  await sampleCourses.up(testDb.db);
+  expect((await testDb.db.selectFrom('courses').select('code').execute()).map(row => row.code)).toEqual(['PROPRIO-1']);
+  await testDb.db.deleteFrom('courses').where('id', '=', own.id).execute();
 });
 
 test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', async () => {
@@ -75,7 +92,9 @@ test('constraints do banco barram dado inválido mesmo sem passar pela API', asy
 
   await expect(insert({ rating: 6 })).rejects.toThrow(/check constraint/);
   await expect(insert({ price: -1 })).rejects.toThrow(/check constraint/);
+  await insert({ code: 'XLF-1212' });
   await expect(insert({ code: 'xlf-1212' })).rejects.toThrow(/courses_code_key/);
+  await testDb.db.deleteFrom('courses').where('code', '=', 'XLF-1212').execute();
 });
 
 test('0009 cifra os e-mails existentes, cria o nome de usuário e tira o e-mail da auditoria; o down devolve o e-mail', async () => {

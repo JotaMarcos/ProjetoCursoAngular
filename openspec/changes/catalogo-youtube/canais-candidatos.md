@@ -61,7 +61,20 @@ Canais de conteúdo misto entram com filtro de título (`titleIncludes`): só vi
 | Me Poupe! | @MePoupe | finanças | palavras de curso |
 | Banco Central do Brasil | @bancocentraldobrasil | finanças | palavras de curso |
 
-Depois da primeira sincronização: conferir no log os canais que falharam e corrigir o endereço pelo id "UC..." do canal.
+### Resultado da primeira sincronização (2026-12-04, homologação)
+1.189 cursos importados de 30 canais. Conferência dos canais sem nenhum curso, pela página pública de cada um:
+
+| Canal | Situação | Ação |
+|---|---|---|
+| CaveiraTech | `@caveiratech2` não existe | endereço corrigido para `@caveiratech` |
+| Neil Patel Brasil, RD Station | endereços não existem | retirados da lista |
+| Karine Lago | a playlist de curso se chama "Minicurso Gratuito de Power BI" | "minicurso" e "minicursos" entram nas palavras de curso |
+| Rocketseat, Código Fonte TV | playlists são coleções por tema, não cursos | mantidos com o filtro; nada entra até haver playlist de curso |
+| Banco Central do Brasil | nenhuma playlist de curso visível | mantido com o filtro |
+| All Electronics | usuário antigo não confirmado | mantido; falha só gera aviso |
+| Sebrae (`UCBqosmarVhVAKYXGVt1JvnA`) | guias completos de vendas, Instagram, marketplaces, preço e gestão financeira | **acrescentado** (categoria padrão negócios) |
+
+"Instagram", "marketplace", "loja virtual" e "e-commerce" passam a indicar Marketing no título.
 
 ## Áreas ainda fracas
 Design (UX, Figma) e Finanças: a busca não achou canal brasileiro com playlists de curso completo confirmadas. Acrescentar canal a canal conforme a contagem da primeira sincronização.

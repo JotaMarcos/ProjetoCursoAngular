@@ -9,7 +9,7 @@ import type { ChannelSource } from '../domain/youtube.js';
  */
 
 /** Palavras que marcam playlist de curso em canal de conteúdo misto. */
-const COURSE_WORDS = ['curso', 'cursos', 'aula', 'aulas', 'do zero', 'completo', 'completa', 'modulo', 'treinamento'];
+const COURSE_WORDS = ['curso', 'cursos', 'minicurso', 'minicursos', 'aula', 'aulas', 'do zero', 'completo', 'completa', 'modulo', 'treinamento'];
 
 /** Disciplinas da Univesp que cabem nas categorias do catálogo. */
 const UNIVESP_SUBJECTS = [
@@ -26,7 +26,7 @@ export const YOUTUBE_CHANNELS: readonly ChannelSource[] = [
   { ref: { username: 'bosontreinamentos' }, category: 'ti-e-software' }, // Bóson Treinamentos
   { ref: { id: 'UCvtP8QFmYE9zpDrxxhFEwTg' }, category: 'desenvolvimento' }, // Canal do Código
   { ref: { id: 'UCIahKJr2Q50Sprk5ztPGnVg' }, category: 'desenvolvimento' }, // Canal dotNET
-  { ref: { handle: '@caveiratech2' }, category: 'ti-e-software' }, // CaveiraTech
+  { ref: { handle: '@caveiratech' }, category: 'ti-e-software' }, // CaveiraTech
   { ref: { id: 'UCVheRLgrk7bOAByaQ0IVolg' }, category: 'desenvolvimento' }, // CollabCode
   { ref: { id: 'UCwUtX5abMMaL8KkryVJx09w' }, category: 'desenvolvimento' }, // Como Programar Melhor
   { ref: { id: 'UCkDJEKQpbxY9LFUwfEKNRbQ' }, category: 'desenvolvimento' }, // DevMasterTeam
@@ -55,8 +55,8 @@ export const YOUTUBE_CHANNELS: readonly ChannelSource[] = [
   { ref: { handle: '@HashtagTreinamentos' }, category: 'dados', titleIncludes: [...COURSE_WORDS, 'nivel basico', 'nivel intermediario', 'nivel avancado'] },
   { ref: { handle: '@KarineLago' }, category: 'produtividade', titleIncludes: COURSE_WORDS }, // Excel, Word, PowerPoint
   { ref: { handle: '@ebaconline' }, category: 'design', titleIncludes: COURSE_WORDS }, // EBAC: design, marketing, dados
-  { ref: { handle: '@NeilPatelBrasil' }, category: 'marketing', titleIncludes: COURSE_WORDS },
-  { ref: { handle: '@rdstation' }, category: 'marketing', titleIncludes: COURSE_WORDS },
   { ref: { handle: '@MePoupe' }, category: 'financas', titleIncludes: COURSE_WORDS },
-  { ref: { handle: '@bancocentraldobrasil' }, category: 'financas', titleIncludes: COURSE_WORDS }
+  { ref: { handle: '@bancocentraldobrasil' }, category: 'financas', titleIncludes: COURSE_WORDS },
+  // Guias completos para pequenos negócios: vendas, marketing digital, preço e finanças da empresa.
+  { ref: { id: 'UCBqosmarVhVAKYXGVt1JvnA' }, category: 'negocios', titleIncludes: COURSE_WORDS } // Sebrae
 ];

@@ -31,6 +31,9 @@ describe('regras do catálogo do YouTube', () => {
     ['Figma para iniciantes', 'design'],
     ['Docker e Kubernetes', 'ti-e-software'],
     ['Marketing nas redes sociais', 'marketing'],
+    ['Como vender no Instagram do zero: guia completo para pequenos negócios | Sebrae 2027', 'marketing'],
+    ['Manual completo para começar a vender em marketplaces', 'marketing'],
+    ['Gestão financeira do zero: como organizar as finanças do seu negócio', 'financas'],
     ['Investimentos para iniciantes', 'financas'],
     ['Java Spring Boot', 'desenvolvimento'],
     ['Construindo uma API', 'desenvolvimento']
@@ -63,6 +66,7 @@ describe('regras do catálogo do YouTube', () => {
     expect(isCourseCandidate(playlist('d', 'Percurso do mês'), onlyCourses)).toBe(false);
     expect(isCourseCandidate(playlist('e', 'Curso ao vivo'), onlyCourses)).toBe(false);
     expect(isCourseCandidate(playlist('f', 'Dicas rápidas de Excel'), [])).toBe(true);
+    expect(isCourseCandidate(playlist('g', '🪄 Minicurso Gratuito de Power BI'), ['minicurso'])).toBe(true);
   });
 
   test.each([
