@@ -442,8 +442,8 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 🧭 Comandos do dia a dia, arquitetura e armadilhas conhecidas: **[Guia de desenvolvimento](docs/desenvolvimento.md)**.
 
 ```bash
-npm test -- --watch=false   # Frontend: 115 testes (Vitest + jsdom)
-npm run test:server         # API: 176 unitários + 101 de integração (PostgreSQL via Testcontainers)
+npm test -- --watch=false   # Frontend: 123 testes (Vitest + jsdom)
+npm run test:server         # API: 182 unitários + 102 de integração (PostgreSQL via Testcontainers)
 npm run arch                 # API: dependências entre camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # 38 verificações na API em execução, com login (Git Bash, Linux ou macOS)
 

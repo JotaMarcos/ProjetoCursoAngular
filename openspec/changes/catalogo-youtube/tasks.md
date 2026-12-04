@@ -19,7 +19,7 @@ O delta já está aplicado em `openspec/specs/catalogo-de-cursos/spec.md`.
 
 ## 4. Integração
 - [x] 4.1 Suítes: API 176 unitários e 101 de integração, lint, typecheck e arch; front 115 testes, lint e build
-- [ ] 4.2 Aceite da ADR 0026
+- [x] 4.2 Aceite da ADR 0026 · evidência: aceite em 2026-12-04
 - [ ] 4.3 Chave `YOUTUBE_API_KEY` no Render e primeira sincronização; contar os cursos importados
 - [ ] 4.4 Levantar canais de dados, design, marketing, produtividade e finanças
 - [ ] 4.5 Conferência visual e axe na página do curso com player, claro e escuro
