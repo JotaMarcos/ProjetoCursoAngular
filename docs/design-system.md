@@ -112,6 +112,9 @@ Espaçamento: escala do Bootstrap (`.p-*`, `.m-*`, `.gap-*`), sem valores avulso
 | Indicador (`.mb-stat`) | estático, link (`.mb-stat-link`) | hover e foco com borda índigo no link | Rótulo, valor (números tabulares) e nota em linhas separadas; o número nunca depende de cor |
 | Gráfico de colunas (`app-column-chart`) | uma série por dia | ponteiro ou setas escolhem o dia; faixa de destaque e coluna ativa | Um único alvo focável (`tabindex="0"`) com setas, Home e End; leitura do dia em texto (`aria-live`); nome acessível com o total; tabela em "Ver os dados em tabela"; eixo e textos em cores de texto, nunca na cor da série |
 | Barras horizontais (`app-bar-list`) | uma série | | Lista ordenada; nome e valor escritos (o valor não depende de hover); ponta de 4 px, base reta |
+| Painel Aparência (`app-appearance-menu`, `.mb-appearance-panel`) | aberto, fechado | escolha atual marcada | Botão com `aria-expanded` e `aria-controls`; dois `fieldset` com `legend`; escolha anunciada em `aria-live="polite"`; Esc fecha e devolve o foco; segue o tema da página mesmo dentro da navegação escura |
+| Player de aula (`.mb-player`) e lista de aulas (`.mb-lessons`, `.mb-lesson-button`) | aula atual, demais | atual com barra lateral e `aria-current` | `iframe` do `youtube-nocookie` com `title` "Aula N: título", `sandbox` sem `allow-top-navigation`; botões de 44 px; duração em formato de relógio |
+| Crédito ao autor (`#autor`, `.mb-youtube-mark`) | curso do YouTube | | Nome do canal como link (abre em outra aba, avisado ao leitor de tela) e "Ver no YouTube"; o curso do YouTube não mostra nota ("Sem avaliações") |
 
 ### Cores de gráfico
 
@@ -127,9 +130,54 @@ O índigo de texto do tema escuro (`#a5b4fc`) fica fora da faixa de luminosidade
 
 - **Página:** título `h1` único; trilha de navegação nos formulários; link "Pular para o conteúdo" antes da navegação.
 - **Responsivo (mobile first):** cartões abaixo de 768 px, tabela a partir disso; nenhum conteúdo com rolagem horizontal no celular.
-- **Tema:** acompanha `prefers-color-scheme` e muda junto se o sistema mudar (`data-bs-theme`).
+- **Tema:** "Conforme o dispositivo" (padrão, acompanha `prefers-color-scheme`), claro ou escuro, mais a cor de destaque (`data-mb-accent`), escolhidos no painel Aparência e aplicados antes do primeiro desenho por `src/assets/theme-init.js` (ADR 0027). A navegação é sempre escura.
 - **Textos:** português, sem travessão; mensagens dizem o que aconteceu e o que fazer.
 - **Entrada e cadastro (qualquer nível de experiência):** um único campo aceita e-mail ou nome de usuário; exemplos concretos ("maria@gmail.com"); senha com contagem de caracteres que faltam, em vez de medidor de força; aviso de Caps Lock; nome de usuário sugerido a partir do nome; o botão de envio nunca fica desabilitado sem explicação, os erros aparecem ao enviar.
+
+## Do Figma para o código
+
+Regras para transformar uma tela desenhada no Figma em código deste projeto. O design é referência visual; o código final usa o que já existe aqui.
+
+**1. Antes de escrever, procure o que já existe**
+
+| No Figma aparece | No código use |
+|---|---|
+| Botão de ação, contornado, perigo | `btn btn-primary`, `btn-outline-primary`, `btn-outline-danger` (tabela de Componentes) |
+| Cartão de curso | `<app-course-card [course] [headingLevel]>` (`CourseCardModule`), nunca um cartão novo |
+| Estrelas de avaliação | `<app-star [rating]>` (`StarModule`); com `null` mostra "Sem avaliações" |
+| Gráfico de colunas ou barras | `<app-column-chart>` e `<app-bar-list>` (`ChartsModule`); nada de biblioteca de gráficos |
+| Indicador numérico (KPI) | `.mb-stat` com `.mb-stat-label`, `.mb-stat-value`, `.mb-stat-note` |
+| Chips de filtro | `<button class="mb-chip" [attr.aria-pressed]>` |
+| Faixa de destaque no topo | `.mb-hero` (gradiente `--mb-gradient-hero`) |
+| Painel centralizado de formulário | `.mb-auth` + `.mb-auth-panel` |
+| Grade, espaçamento, tipografia | Utilitários do Bootstrap 5.3 (`row`, `col-*`, `g-*`, `gap-*`, `p-*`, `m-*`, `h1` a `h6`, `fs-*`, `fw-*`) |
+| Ícone | Font Awesome já instalado (`fa-solid`, `fa-regular`, `fa-brands`), sempre com `aria-hidden="true"` e texto ao lado |
+
+**2. Cores, sombras, cantos e movimento vêm dos tokens**
+- Cor do Figma vira o token mais próximo de `--mb-*` (tabela de Cores) ou a classe do Bootstrap que já usa o token. Nunca hexadecimal no componente.
+- Cor de ação é sempre `--mb-brand-indigo` e derivados: é ela que muda com a cor de destaque escolhida pela pessoa. Cor fixa de ação quebra o painel Aparência.
+- Cor realmente nova só entra com contraste medido no claro e no escuro, registrado em "Contraste medido", e em cada paleta de destaque se for cor de ação.
+- Cantos `--mb-radius-sm`, `--mb-radius`, `--mb-radius-lg`; sombras `--mb-shadow-sm`, `--mb-shadow`; transição `--mb-duration` com `--mb-easing`, desligada em `prefers-reduced-motion`.
+- Fonte: a do sistema (`--mb-font-sans`). Fonte do Figma que não seja do sistema não entra (CSP `font-src 'self'`, sem download).
+
+**3. O design de uma só cor de tema não basta**
+- Toda tela é conferida no claro, no escuro e nas quatro paletas. Se o Figma só tem o claro, o escuro sai dos tokens, nunca de cores inventadas.
+- Celular primeiro: o layout de 320 px não pode rolar na horizontal; tabela vira cartões abaixo de 768 px.
+
+**4. Imagens e conteúdo externo**
+- Ícones e ilustrações do design vão para `src/assets/` (SVG de preferência). Imagem decorativa tem `alt=""`.
+- Imagem ou `iframe` de outro domínio só se o domínio estiver na CSP (`netlify.toml` e `deploy/web/security-headers.conf`): hoje Wikimedia, `i.ytimg.com` e o player `youtube-nocookie.com`.
+- Nada de script inline nem `style` com JavaScript de terceiros.
+
+**5. Acessibilidade não vem do Figma: é do código**
+- Um `h1` por tela, títulos em ordem, `label` em todo campo, foco visível, alvos de 44 px, texto que não depende só de cor.
+- Estado que muda sem recarregar é anunciado (`role="status"` ou `aria-live`).
+- Textos em português, sem travessão; mensagem diz o que aconteceu e o que fazer.
+
+**6. Estrutura Angular**
+- Componente novo é declarado no NgModule da funcionalidade (`standalone: false`, `ChangeDetectionStrategy.Eager`), com `@if` e `@for` no template.
+- Estilo reutilizável vai para `src/design-system.css` com prefixo `.mb-` e entra na tabela de Componentes; estilo de uma tela só fica no CSS do componente.
+- Antes de concluir: `npm run lint`, `npm test -- --watch=false`, `npm run build` e a auditoria axe da tela nos temas claro e escuro.
 
 ## Faça e não faça
 
