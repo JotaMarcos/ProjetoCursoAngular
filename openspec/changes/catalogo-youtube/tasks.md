@@ -20,7 +20,9 @@ O delta já está aplicado em `openspec/specs/catalogo-de-cursos/spec.md`.
 ## 4. Integração
 - [x] 4.1 Suítes: API 176 unitários e 101 de integração, lint, typecheck e arch; front 115 testes, lint e build
 - [x] 4.2 Aceite da ADR 0026 · evidência: aceite em 2026-12-04
-- [ ] 4.3 Chave `YOUTUBE_API_KEY` no Render e primeira sincronização; contar os cursos importados
+- [x] 4.3 Chave `YOUTUBE_API_KEY` no Render e primeira sincronização; contar os cursos importados · evidência: 1.205 cursos na homologação em 2026-12-04 (1.189 do YouTube e 16 de exemplo)
 - [x] 4.4 Levantar canais de dados, design, marketing, produtividade e finanças; filtro de título para canal de conteúdo misto · evidência: `youtube-catalog.test.ts` (filtro e aulas não buscadas)
-- [ ] 4.6 Primeira sincronização: conferir no log os canais da ampliação que falharem e corrigir o endereço
+- [x] 4.6 Primeira sincronização: conferir os canais sem curso e corrigir o endereço · evidência: `canais-candidatos.md` ("Resultado da primeira sincronização")
+- [x] 4.7 Migration 0013 retira os 16 cursos de exemplo; cadastro manual mantido para cursos próprios · evidência: `migrations.test.ts` (só os de exemplo saem; o down devolve os 16)
+- [ ] 4.8 Sincronização extra depois do deploy da 0013, para os canais corrigidos e o Sebrae entrarem antes da rodada semanal
 - [ ] 4.5 Conferência visual e axe na página do curso com player, claro e escuro

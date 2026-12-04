@@ -219,15 +219,16 @@ EOF
 curl -s "$API" | json
 ```
 
-- [ ] Lista com **5 cursos**: Angular: CLI, Forms, HTTP, Router e Animations
+- [ ] Responde `{ items, total, page, pageSize }`. Desde a migration 0013 o banco não traz cursos de exemplo: sem `YOUTUBE_API_KEY`, `total` é `0` até a seção 5.2 cadastrar um curso
 
 #### API-02 · Buscar um curso pelo id
 
 ```bash
-curl -s "$API/1" | json
+ID=$(curl -s "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).items[0]?.id ?? ""))')
+curl -s "$API/$ID" | json
 ```
 
-- [ ] Retorna somente o curso `"id": 1`, `"name": "Angular: CLI"`
+- [ ] Retorna o curso com o mesmo `id` (com o catálogo vazio, repita depois da seção 5.2)
 
 #### API-03 · Curso inexistente
 
@@ -467,9 +468,9 @@ Abra **http://localhost:4200** no navegador.
 
 | ID | Ação | Resultado esperado | ✓ |
 |---|---|---|:---:|
-| UI-01 | Acessar `http://localhost:4200` | Redireciona para `/courses` e mostra a lista com 5 cursos, imagens e estrelas | [ ] |
-| UI-02 | Digitar `forms` no campo **Filter By** | Fica só **Angular: Forms**. Apagar o texto volta os 5 | [ ] |
-| UI-03 | Conferir as notas | Animations com 5 estrelas, Router com 4 e meia, Forms com 3 e meia | [ ] |
+| UI-01 | Acessar `http://localhost:4200` | Redireciona para `/courses` e mostra a vitrine. Sem `YOUTUBE_API_KEY` ela começa vazia (sem cursos de exemplo desde a migration 0013) | [ ] |
+| UI-02 | Depois do UI-06, digitar `python` na busca | Fica só o curso criado; apagar o texto volta a lista completa | [ ] |
+| UI-03 | Conferir as notas | O curso cadastrado mostra as estrelas da avaliação informada; cursos do YouTube aparecem sem avaliação | [ ] |
 | UI-04 | Clicar em **Cadastrar** | Abre **Cadastrar Curso**, formulário vazio, aviso de imagem automática e **Save** desabilitado | [ ] |
 | UI-05 | Clicar no campo Name e depois fora dele, sem digitar | Só então o campo fica vermelho com *Course name is required* | [ ] |
 | UI-06 | Preencher Name `Introdução ao Python`, Price `49.9`, Rating `4.5`, Description `Teste` e clicar **Save** | Volta para a lista; o novo curso aparece **com o logo do Python** | [ ] |
@@ -500,11 +501,11 @@ Sobe banco, migrations, API e Nginx com HTTPS, como na VPS. Pare antes a API do 
 ```bash
 HTTP_PORT=8080 HTTPS_PORT=8443 docker compose up -d --build --wait
 docker compose ps -a --format '{{.Service}} {{.Status}}'
-curl -sk https://localhost:8443/api/courses/1 | json
+curl -sk https://localhost:8443/api/courses | json
 ```
 
 - [ ] `db`, `api` e `web` aparecem como `(healthy)` e `migrate` como `Exited (0)`
-- [ ] O curso `"id": 1` é retornado através do Nginx
+- [ ] A lista de cursos (`{ items, total, page, pageSize }`) é retornada através do Nginx
 - [ ] Ao abrir https://localhost:8443 o navegador avisa sobre o certificado autoassinado; depois de aceitar, a lista de cursos aparece
 
 Para encerrar: `docker compose down`.

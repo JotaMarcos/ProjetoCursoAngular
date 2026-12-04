@@ -37,7 +37,7 @@ O Master Bareh reúne em um só lugar cursos gratuitos e completos, com crédito
 | **Contas** | Cadastro próprio do aluno, entrada por e-mail ou nome de usuário e login com Google, Microsoft ou GitHub |
 | **Acessibilidade** | WCAG 2.2 AA verificada com axe-core, temas claro, escuro e do dispositivo, quatro paletas de destaque |
 | **Privacidade** | E-mail e nome cifrados no banco (AES-256-GCM); senhas apenas como hash scrypt |
-| **Qualidade** | 123 testes no frontend, 184 unitários e 102 de integração na API, regras de arquitetura verificadas no build |
+| **Qualidade** | 123 testes no frontend, 187 unitários e 103 de integração na API, regras de arquitetura verificadas no build |
 
 > A demonstração roda no plano gratuito do Render: depois de 15 minutos sem acesso, a primeira resposta pode levar cerca de 1 minuto. O botão **Experimentar como aluno**, na tela de entrada, abre uma conta de demonstração sem cadastro.
 
@@ -162,7 +162,7 @@ master-bareh-server/src/
 │       └── (cada módulo)    # domain · application (casos de uso e portas) · infrastructure · http
 ├── shared/
 │   ├── crypto/              # Cifra de dados pessoais (AES-256-GCM, HKDF, HMAC)
-│   ├── db/                  # Conexão, schema tipado e migrations 0001 a 0012
+│   ├── db/                  # Conexão, schema tipado e migrations 0001 a 0013
 │   └── http/                # Validação e tratamento central de erros
 ├── cli/                     # setup (migrations, admin inicial), start, sync-youtube
 ├── app.ts                   # Composição raiz: segurança, sessão, rotas e adaptadores
@@ -462,6 +462,9 @@ PostgreSQL 18, com schema versionado em migrations Kysely ([`migrations/`](maste
 | 0010 | Login com provedores: `user_identities` e senha opcional |
 | 0011 | Vitrine e matrículas: `categories`, novos campos de curso e `enrollments` |
 | 0012 | Catálogo do YouTube: `youtube_channels`, `lessons`, origem do curso e avaliação opcional |
+| 0013 | Retira os 16 cursos de exemplo da 0005 e da 0011; o catálogo passa a vir do YouTube e de cursos cadastrados pela equipe |
+
+O cadastro manual continua completo (preço, sendo 0 exibido como "Gratuito", avaliação, código, nível, categoria e instrutor) para cursos próprios, pagos ou gratuitos.
 
 ---
 
@@ -497,7 +500,7 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 
 ```bash
 npm test -- --watch=false   # Frontend: 123 testes (Vitest + jsdom)
-npm run test:server         # API: 184 unitários + 102 de integração (PostgreSQL via Testcontainers)
+npm run test:server         # API: 187 unitários + 103 de integração (PostgreSQL via Testcontainers)
 npm --prefix master-bareh-server run arch   # Camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # Verificações na API em execução, com login (Git Bash, Linux ou macOS)
 

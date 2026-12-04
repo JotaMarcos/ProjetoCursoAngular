@@ -1,10 +1,11 @@
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
+import { down as restoreSampleCourses } from '../../src/shared/db/migrations/0013-remover-cursos-de-exemplo.js';
 import { createUser, login, startTestApp, type TestApp } from '../support/app.js';
 import { startTestDatabase, stopTestDatabase, type TestDatabase } from '../support/postgres.js';
 
-// Banco com os 16 cursos e as 8 categorias das migrations (5 da 0005 e 11 da 0011).
+// As 8 categorias das migrations e os 16 cursos de exemplo, devolvidos pelo down da 0013 como massa de dados.
 let testDb: TestDatabase;
 let app: TestApp;
 let maria: string;
@@ -25,6 +26,7 @@ const call = async (method: string, path: string, cookie?: string, body?: unknow
 
 beforeAll(async () => {
   testDb = await startTestDatabase();
+  await restoreSampleCourses(testDb.db);
   app = await startTestApp(testDb.db);
   // Uma vez só: TRUNCATE em users levaria junto os cursos (created_by), com CASCADE.
   await createUser(testDb.db, 'maria@cursos.test', 'student');

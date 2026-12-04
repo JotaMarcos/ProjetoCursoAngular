@@ -64,7 +64,7 @@ const normalize = (text: string) => ` ${text.normalize('NFD').replace(/[̀-ͯ]/g
 const CATEGORY_RULES: [CategorySlug, string[]][] = [
   ['dados', ['sql', 'mysql', 'postgresql', 'postgres', 'mongodb', 'banco de dados', 'bancos de dados', 'excel', 'power bi', 'planilha', 'planilhas', 'ciencia de dados', 'analise de dados', 'data science', 'pandas', 'estatistica', 'machine learning', 'aprendizado de maquina', 'big data']],
   ['design', ['design', 'figma', 'ux', 'ui', 'photoshop', 'illustrator', 'blender', 'canva', 'inkscape', 'gimp']],
-  ['marketing', ['marketing', 'seo', 'trafego pago', 'anuncios', 'redes sociais', 'copywriting']],
+  ['marketing', ['marketing', 'seo', 'trafego pago', 'anuncios', 'redes sociais', 'copywriting', 'instagram', 'marketplace', 'marketplaces', 'loja virtual', 'e commerce', 'ecommerce']],
   ['financas', ['financas', 'financeiro', 'financeira', 'investimento', 'investimentos', 'contabilidade', 'bolsa de valores', 'tesouro direto']],
   ['negocios', ['empreendedorismo', 'empreender', 'negocios', 'administracao', 'gestao de projetos', 'lideranca', 'vendas', 'scrum', 'agil']],
   ['produtividade', ['produtividade', 'gestao do tempo', 'organizacao pessoal', 'word', 'powerpoint', 'google docs', 'notion']],

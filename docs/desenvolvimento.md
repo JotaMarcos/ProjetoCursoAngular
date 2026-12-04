@@ -86,7 +86,7 @@ Visual: tokens `--mb-*` em `src/design-system.css`, sobre o Bootstrap 5.3. Cor n
 ## Armadilhas conhecidas
 
 - **Segredos:** o repositório é público. Senha real (admin, conta demo, banco) e chaves ficam só nos `.env` locais e no painel do Render; em teste e em documentação, valor fictício. O gancho de `npm run hooks` confere isso a cada commit, sem mostrar o valor. Senhas de usuários vão para o banco só como hash `scrypt` (parâmetros da OWASP, sal aleatório), nunca em texto nem cifradas de forma reversível.
-- **Testes da API:** `TRUNCATE users ... CASCADE` apaga também os cursos (chave `created_by`). Quando o teste precisa dos cursos das migrations, crie os usuários uma vez no `beforeAll` e limpe só `enrollments` e `audit_log`.
+- **Testes da API:** depois da 0013 o banco começa sem cursos. Quem precisa dos 16 cursos de exemplo chama o `down` da 0013 (`restoreSampleCourses`) no `beforeAll`. `TRUNCATE users ... CASCADE` apaga também os cursos (chave `created_by`): crie os usuários uma vez no `beforeAll` e limpe só `enrollments` e `audit_log`.
 - **SQL:** em `ORDER BY ... DESC`, `NULL` vem primeiro; use `coalesce` em expressões booleanas. Com join, qualifique as colunas (`courses.name`). Valor novo de enum não pode ser usado na mesma transação em que foi criado (compare com `::text`).
 - **Angular:** espaço que fica só entre dois elementos some no template; use `&nbsp;` ou deixe o espaço dentro do texto.
 - **Acessibilidade:** o cinza `#6c757d` do Bootstrap não tem contraste suficiente no tema escuro; botões secundários usam `--mb-text-muted`. `.visually-hidden` é absoluto: dentro de um contêiner com rolagem, o contêiner precisa de `position: relative`.

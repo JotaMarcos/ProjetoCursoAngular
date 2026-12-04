@@ -120,7 +120,8 @@ describe('catálogo do YouTube', () => {
     await sql`UPDATE courses SET synced_at = now() - interval '31 days' WHERE id = ${id}`.execute(testDb.db);
     expect((await call('GET', `/courses/${id}`)).status).toBe(404);
     const dev = (await call('GET', '/categories')).body.find((category: Json) => category.slug === 'desenvolvimento');
-    expect(dev.courseCount).toBe(7);
+    // Sem cursos de exemplo (0013): o único curso da categoria venceu e não conta.
+    expect(dev.courseCount).toBe(0);
   });
 
   test('curso importado não pode ser editado nem excluído pela plataforma', async () => {

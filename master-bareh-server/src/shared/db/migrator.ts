@@ -15,6 +15,7 @@ import { contasDeAlunoEDadosCifrados } from './migrations/0009-contas-de-aluno-e
 import * as m0010 from './migrations/0010-login-com-provedores.js';
 import * as m0011 from './migrations/0011-vitrine-e-matriculas.js';
 import * as m0012 from './migrations/0012-catalogo-do-youtube.js';
+import * as m0013 from './migrations/0013-remover-cursos-de-exemplo.js';
 
 // Lista explícita em vez de leitura de pasta: funciona igual em src (tsx/Vitest) e em dist.
 // A ordem é a das chaves; uma migration nova sempre entra no fim.
@@ -30,7 +31,8 @@ const migrations = (cipher: PersonalDataCipher): Record<string, Migration> => ({
   '0009-contas-de-aluno-e-dados-cifrados': contasDeAlunoEDadosCifrados(cipher),
   '0010-login-com-provedores': m0010,
   '0011-vitrine-e-matriculas': m0011,
-  '0012-catalogo-do-youtube': m0012
+  '0012-catalogo-do-youtube': m0012,
+  '0013-remover-cursos-de-exemplo': m0013
 });
 
 /** cipher: a 0009 cifra os dados pessoais já existentes (ADR 0020). */
