@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { loadApiEnv } from './config/env.js';
 import { createIdentityProviders } from './modules/auth/infrastructure/identity-providers.js';
+import { scheduleCatalogSync } from './modules/courses/infrastructure/catalog-scheduler.js';
 import { DefaultImageFinder, WikipediaImageFinder } from './modules/courses/infrastructure/wikipedia-image-finder.js';
 import { PersonalDataCipher } from './shared/crypto/personal-data-cipher.js';
 import { createDatabase } from './shared/db/database.js';
@@ -15,6 +16,12 @@ const imageFinder = env.IMAGE_SEARCH === 'on' ? new WikipediaImageFinder({ logge
 const server = createApp({ env, db, cipher, logger, imageFinder, identityProviders: createIdentityProviders(env) }).listen(env.PORT, env.HOST, () => {
   logger.info({ host: env.HOST, port: env.PORT }, 'API iniciada');
 });
+
+if (env.YOUTUBE_API_KEY) {
+  scheduleCatalogSync(db, env.YOUTUBE_API_KEY, logger);
+} else {
+  logger.info('YOUTUBE_API_KEY ausente: catálogo do YouTube sem atualização automática');
+}
 
 // Encerramento gracioso: termina as requisições em andamento e fecha o pool antes de sair.
 function shutdown(signal: string): void {

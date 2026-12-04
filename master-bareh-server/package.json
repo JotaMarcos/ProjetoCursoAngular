@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node dist/main.js",
     "dev": "node --watch --env-file-if-exists=.env --import tsx src/main.ts",
+    "sync:youtube": "node --env-file-if-exists=.env --import tsx src/cli/sync-youtube.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",

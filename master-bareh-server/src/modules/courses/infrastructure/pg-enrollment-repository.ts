@@ -4,7 +4,7 @@ import type { Database } from '../../../shared/db/schema.js';
 import type { EnrollmentRepository } from '../application/ports.js';
 import { courseNotFound, type Course } from '../domain/course.js';
 import { isCompleted, type Enrollment } from '../domain/enrollment.js';
-import { selectCourses, toCourse } from './course-row.js';
+import { selectCourses, toCourse, visibleCourse } from './course-row.js';
 
 const FOREIGN_KEY_VIOLATION = '23503';
 
@@ -12,6 +12,14 @@ export class PgEnrollmentRepository implements EnrollmentRepository {
   constructor(private readonly db: Kysely<Database>) {}
 
   async enroll(userId: number, courseId: number): Promise<boolean> {
+    // Curso retirado do catálogo (ADR 0026) não recebe matrícula nova; quem já tinha continua tendo.
+    const visible = await this.db.selectFrom('courses').select('id').where('id', '=', courseId).where(visibleCourse).executeTakeFirst();
+    if (!visible) {
+      if (await this.find(userId, courseId)) {
+        return false;
+      }
+      throw courseNotFound(courseId);
+    }
     try {
       const result = await this.db.insertInto('enrollments')
         .values({ user_id: userId, course_id: courseId })
@@ -59,6 +67,7 @@ export class PgEnrollmentRepository implements EnrollmentRepository {
 
   async recommend(userId: number, limit: number): Promise<Course[]> {
     const rows = await selectCourses(this.db)
+      .where(visibleCourse)
       .where(eb => eb.not(eb.exists(
         eb.selectFrom('enrollments as mine').select('mine.course_id')
           .whereRef('mine.course_id', '=', 'courses.id').where('mine.user_id', '=', userId)
@@ -70,7 +79,7 @@ export class PgEnrollmentRepository implements EnrollmentRepository {
         WHERE e.user_id = ${userId} AND c.category_id IS NOT NULL
       ), false)`, 'desc')
       .orderBy('students', 'desc')
-      .orderBy('courses.rating', 'desc')
+      .orderBy(sql`courses.rating DESC NULLS LAST`)
       .orderBy('courses.id')
       .limit(limit)
       .execute();

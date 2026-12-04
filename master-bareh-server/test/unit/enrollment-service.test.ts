@@ -8,7 +8,7 @@ import type { Actor } from '../../src/shared/actor.js';
 
 const course = (id: number): Course => ({
   id, name: `Curso ${id}`, headline: null, description: 'd', price: 0, rating: 4, duration: 60, code: null,
-  releaseDate: null, imageUrl: '/assets/images/default-course.svg', level: 'todos', instructor: null, category: null, students: 0
+  releaseDate: null, imageUrl: '/assets/images/default-course.svg', level: 'todos', instructor: null, category: null, source: null, students: 0
 });
 
 class InMemoryEnrollments implements EnrollmentRepository {

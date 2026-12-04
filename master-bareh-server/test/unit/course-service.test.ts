@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 
 import { CourseService } from '../../src/modules/courses/application/course-service.js';
 import type { CourseRepository, CourseSearch, ImageFinder } from '../../src/modules/courses/application/ports.js';
-import { effectiveSort, searchTerms, type Course, type CourseInput, type NewCourse } from '../../src/modules/courses/domain/course.js';
+import { effectiveSort, searchTerms, type Course, type CourseInput, type CourseLesson, type NewCourse } from '../../src/modules/courses/domain/course.js';
 import type { Actor } from '../../src/shared/actor.js';
 import { DomainError } from '../../src/shared/domain-error.js';
 
@@ -41,7 +41,16 @@ class InMemoryCourseRepository implements CourseRepository {
   }
 
   async categories() { return []; }
+
+  lessonsByCourse = new Map<number, CourseLesson[]>();
+  async lessons(courseId: number) { return this.lessonsByCourse.get(courseId) ?? []; }
 }
+
+const youtubeCourse = (id: number, available: boolean): Course => ({
+  id, name: 'Java do zero', headline: null, description: 'd', price: 0, rating: null, duration: 120, code: null, releaseDate: null,
+  imageUrl: 'https://i.ytimg.com/vi/x/hqdefault.jpg', level: 'iniciante', instructor: 'DevDojo', category: null, students: 0,
+  source: { kind: 'youtube', channel: 'DevDojo', channelUrl: 'https://www.youtube.com/@devdojo', playlistUrl: 'https://www.youtube.com/playlist?list=PL1', available }
+});
 
 class SpyImageFinder implements ImageFinder {
   searches: string[] = [];
@@ -130,5 +139,26 @@ describe('CourseService', () => {
   ])('%s de curso inexistente lança "not_found"', async (_name, act) => {
     await expect(act(service)).rejects.toMatchObject({ kind: 'not_found' });
     await expect(act(service)).rejects.toBeInstanceOf(DomainError);
+  });
+
+  describe('curso importado do YouTube (ADR 0026)', () => {
+    test('aulas públicas na ordem da playlist', async () => {
+      repository.courses.push(youtubeCourse(7, true));
+      repository.lessonsByCourse.set(7, [{ position: 0, videoId: 'abcdefghijk', title: 'Aula 1', duration: 600 }]);
+      expect(await service.lessons(7)).toHaveLength(1);
+    });
+
+    test('retirado pelo autor ou desatualizado responde como inexistente, inclusive as aulas', async () => {
+      repository.courses.push(youtubeCourse(8, false));
+      await expect(service.get(8)).rejects.toMatchObject({ kind: 'not_found' });
+      await expect(service.lessons(8)).rejects.toMatchObject({ kind: 'not_found' });
+    });
+
+    test('não pode ser editado nem excluído: a sincronização desfaria a mudança', async () => {
+      repository.courses.push(youtubeCourse(9, true));
+      await expect(service.update(9, input, actor)).rejects.toMatchObject({ kind: 'conflict' });
+      await expect(service.remove(9, actor)).rejects.toMatchObject({ kind: 'conflict' });
+      expect(repository.courses.find(course => course.id === 9)?.name).toBe('Java do zero');
+    });
   });
 });

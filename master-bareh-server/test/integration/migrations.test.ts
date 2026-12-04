@@ -17,7 +17,7 @@ const tables = async () => (await sql<{ table_name: string }>`
 `.execute(testDb.db)).rows.map(row => row.table_name);
 
 test('aplica todas as migrations e carrega os 16 cursos e as 8 categorias iniciais', async () => {
-  expect(await tables()).toEqual(['audit_log', 'categories', 'courses', 'enrollments', 'sessions', 'user_identities', 'users']);
+  expect(await tables()).toEqual(['audit_log', 'categories', 'courses', 'enrollments', 'lessons', 'sessions', 'user_identities', 'users', 'youtube_channels']);
   const { count } = await testDb.db.selectFrom('courses').select(eb => eb.fn.countAll<number>().as('count')).executeTakeFirstOrThrow();
   expect(Number(count)).toBe(16);
   const uncategorized = await testDb.db.selectFrom('courses').select('id').where('category_id', 'is', null).execute();
@@ -36,7 +36,7 @@ test('todas as migrations são reversíveis: desfaz tudo e aplica de novo', asyn
   expect(functions.rows).toEqual([]);
 
   assertMigrationSucceeded(await migrator.migrateToLatest());
-  expect(await tables()).toEqual(['audit_log', 'categories', 'courses', 'enrollments', 'sessions', 'user_identities', 'users']);
+  expect(await tables()).toEqual(['audit_log', 'categories', 'courses', 'enrollments', 'lessons', 'sessions', 'user_identities', 'users', 'youtube_channels']);
 });
 
 test('a busca de cursos usa o índice GIN do vetor de busca', async () => {

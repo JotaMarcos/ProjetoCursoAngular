@@ -30,6 +30,12 @@ export function courseRoutes({ service, canEdit, canDelete, actorOf }: CourseRou
     response.json(await service.get(parse(idParamSchema, request.params.id)));
   });
 
+  // Aulas públicas, sem login: a política do YouTube não permite condicionar o vídeo incorporado
+  // a outra ação além do play (ADR 0026).
+  router.get('/:id/lessons', async (request, response) => {
+    response.json(await service.lessons(parse(idParamSchema, request.params.id)));
+  });
+
   router.post('/', canEdit, async (request, response) => {
     const created = await service.create(parse(courseInputSchema, request.body), actorOf(request, response));
     response.status(201).location(`${request.baseUrl}/${created.id}`).json(created);

@@ -86,6 +86,8 @@ services:
       MICROSOFT_TENANT: ${MICROSOFT_TENANT:-consumers}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Catálogo a partir do YouTube (ADR 0026); vazio não importa nada.
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

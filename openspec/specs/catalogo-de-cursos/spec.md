@@ -70,3 +70,28 @@ Só o admin remove cursos.
 
 ### Requisito: exclusão leva as matrículas
 Excluir um curso remove as matrículas dele; a auditoria guarda o curso excluído sem a contagem de alunos.
+
+### Requisito: cursos a partir de playlists do YouTube (ADR 0026)
+Com `YOUTUBE_API_KEY`, a API sincroniza a cada 7 dias as playlists públicas dos canais aprovados. Playlist com ao menos 5 vídeos públicos e incorporáveis vira curso gratuito, sem avaliação (`rating: null`), com `source: { kind: 'youtube', channel, channelUrl, playlistUrl, available }` e o canal como instrutor. Lives, podcasts e shorts ficam de fora. Categoria e nível vêm do título, com a categoria do canal como padrão. Sem avaliação, o curso vem depois dos avaliados nas ordens que usam a nota.
+
+#### Cenário: aulas abertas
+- Dado um curso do YouTube
+- Quando qualquer pessoa, sem sessão, faz `GET /api/courses/:id/lessons`
+- Então recebe `200` com as aulas na ordem da playlist (`position`, `videoId`, `title`, `duration` em segundos)
+
+#### Cenário: autor retira a playlist
+- Dado que a playlist foi apagada, ficou privada ou ficou com menos de 5 aulas públicas
+- Quando a sincronização seguinte termina a leitura do canal
+- Então o curso some da vitrine e das categorias, `GET /api/courses/:id` responde `404`, novas matrículas são recusadas e quem já estava matriculado continua vendo o curso em "Meus cursos" com `available: false`
+
+#### Cenário: dados sem atualização
+- Dado um curso do YouTube sincronizado há mais de 30 dias
+- Então ele deixa de aparecer até a próxima sincronização (política do YouTube)
+
+#### Cenário: canal com erro
+- Quando a leitura de um canal falha
+- Então nenhum curso dele é retirado; os demais canais seguem. Cota esgotada interrompe a rodada
+
+#### Cenário: curso do YouTube é só leitura
+- Quando um editor ou admin faz `PUT` ou `DELETE` em `/api/courses/:id` de um curso do YouTube
+- Então recebe `409`

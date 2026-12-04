@@ -16,6 +16,27 @@ export interface Category extends CategorySummary {
   courseCount: number;
 }
 
+/** Curso que vem de uma playlist pública do YouTube: o crédito e os links vão para o autor. */
+export interface CourseSource {
+  kind: 'youtube';
+  /** Nome do canal. */
+  channel: string;
+  channelUrl: string;
+  playlistUrl: string;
+  /** false: retirado pelo autor; só aparece para quem já estava matriculado. */
+  available: boolean;
+}
+
+/** Aula de um curso importado (GET /api/courses/:id/lessons). */
+export interface Lesson {
+  position: number;
+  /** Id do vídeo no YouTube (11 caracteres). */
+  videoId: string;
+  title: string;
+  /** Segundos; null se o YouTube não informou. */
+  duration: number | null;
+}
+
 export class Course {
   id!: number;
   name!: string;
@@ -26,7 +47,8 @@ export class Course {
   code!: string | null;
   /** Duração em minutos. */
   duration!: number | null;
-  rating!: number;
+  /** null: sem avaliação (curso do YouTube). */
+  rating!: number | null;
   /** Data no formato YYYY-MM-DD. */
   releaseDate!: string | null;
   description!: string;
@@ -35,6 +57,8 @@ export class Course {
   category: CategorySummary | null = null;
   /** Só no envio do formulário: a API devolve "category". */
   categoryId?: number | null;
+  /** null: curso cadastrado na plataforma. Opcional: API anterior não envia. */
+  source?: CourseSource | null = null;
   /** Alunos matriculados. */
   students = 0;
 }
@@ -96,6 +120,17 @@ export function durationLabel(minutes: number | null): string {
     return `${rest} min`;
   }
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+/** "12:05" ou "1:02:03": formato de relógio, como no próprio player. */
+export function lessonDurationLabel(seconds: number | null): string {
+  if (seconds === null) {
+    return '';
+  }
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = String(seconds % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
 }
 
 export function studentsLabel(value: number | null | undefined): string {

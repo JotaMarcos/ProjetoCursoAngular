@@ -22,6 +22,26 @@ export interface Category extends CategorySummary {
   courseCount: number;
 }
 
+/** Curso importado de uma playlist do YouTube (ADR 0026): o crédito e os links vão para o autor. */
+export interface CourseSource {
+  kind: 'youtube';
+  /** Nome do canal, exibido como autor. */
+  channel: string;
+  channelUrl: string;
+  playlistUrl: string;
+  /** false: retirado pelo autor ou sem atualização há mais de 30 dias. */
+  available: boolean;
+}
+
+/** Aula de um curso importado: vídeo incorporado do YouTube. */
+export interface CourseLesson {
+  position: number;
+  videoId: string;
+  title: string;
+  /** Segundos; null se o YouTube não informou. */
+  duration: number | null;
+}
+
 export interface Course {
   id: number;
   name: string;
@@ -29,7 +49,8 @@ export interface Course {
   headline: string | null;
   description: string;
   price: number;
-  rating: number;
+  /** null: sem avaliação (curso importado). */
+  rating: number | null;
   /** Duração em minutos. */
   duration: number | null;
   code: string | null;
@@ -39,6 +60,8 @@ export interface Course {
   level: Level;
   instructor: string | null;
   category: CategorySummary | null;
+  /** null: curso cadastrado na plataforma. */
+  source: CourseSource | null;
   /** Alunos matriculados. */
   students: number;
 }
@@ -110,3 +133,5 @@ export function effectiveSort(sort: Sort | undefined, hasTerms: boolean): Sort {
 export const courseNotFound = (id: number) => new DomainError('not_found', `Curso ${id} não encontrado.`);
 export const duplicateCourseCode = (code: string) => new DomainError('conflict', `Já existe um curso com o código "${code}".`);
 export const categoryNotFound = () => new DomainError('not_found', 'Categoria não encontrada.');
+export const importedCourseIsReadOnly = () =>
+  new DomainError('conflict', 'Este curso vem de uma playlist do YouTube e é atualizado pelo canal do autor; não pode ser editado nem excluído aqui.');

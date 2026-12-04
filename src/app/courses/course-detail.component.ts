@@ -1,11 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
-import { Course, durationLabel, Enrollment, levelLabel, studentsLabel } from './course';
+import { Course, durationLabel, Enrollment, Lesson, lessonDurationLabel, levelLabel, studentsLabel } from './course';
 import { CourseService } from './course.service';
 import { EnrollmentService } from './enrollment.service';
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
 /** Página pública do curso, com a matrícula gratuita para quem está logado. */
 @Component({
@@ -18,8 +21,10 @@ export class CourseDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly courseService = inject(CourseService);
   private readonly enrollmentService = inject(EnrollmentService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly levelLabel = levelLabel;
+  readonly lessonDurationLabel = lessonDurationLabel;
   readonly durationLabel = durationLabel;
   readonly studentsLabel = studentsLabel;
 
@@ -30,10 +35,20 @@ export class CourseDetailComponent implements OnInit {
   message = '';
   errorMessage = '';
 
+  lessons: Lesson[] = [];
+  currentLesson: Lesson | null = null;
+  playerUrl: SafeResourceUrl | null = null;
+  lessonsError = '';
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.courseService.retrieveById(id).subscribe({
-      next: course => this.course = course,
+      next: course => {
+        this.course = course;
+        if (course.source) {
+          this.loadLessons(id);
+        }
+      },
       error: (error: HttpErrorResponse) =>
         this.loadError = error.status === 404 ? 'Curso não encontrado. Ele pode ter sido removido do catálogo.' : 'Não foi possível carregar o curso. Tente de novo.'
     });
@@ -44,6 +59,29 @@ export class CourseDetailComponent implements OnInit {
           error: () => this.enrollment = null
         });
       }
+    });
+  }
+
+  play(lesson: Lesson): void {
+    // Só ids no formato do YouTube viram endereço do player; nada vindo da API entra cru no iframe.
+    if (!VIDEO_ID.test(lesson.videoId)) {
+      return;
+    }
+    this.currentLesson = lesson;
+    this.playerUrl = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${lesson.videoId}?rel=0`);
+  }
+
+  private loadLessons(id: number): void {
+    this.courseService.lessons(id).subscribe({
+      next: lessons => {
+        this.lessons = lessons.filter(lesson => VIDEO_ID.test(lesson.videoId));
+        if (this.lessons.length) {
+          this.play(this.lessons[0]!);
+        } else {
+          this.lessonsError = 'As aulas deste curso não estão disponíveis agora.';
+        }
+      },
+      error: () => this.lessonsError = 'Não foi possível carregar as aulas. Tente de novo.'
     });
   }
 
