@@ -31,6 +31,7 @@ Textos de interface e documentação em português (Brasil), sem travessão; nom
 | `npm run test:unit` | Testes unitários |
 | `npm run test:integration` | Integração com PostgreSQL 18 próprio via Testcontainers (exige Docker; não usa o banco de desenvolvimento) |
 | `npx vitest run test/unit/course-service.test.ts -t "searchTerms"` | Um arquivo ou um teste |
+| `npm run sync:youtube` | Sincroniza já o catálogo do YouTube (exige `YOUTUBE_API_KEY`; a API também sincroniza sozinha a cada 7 dias) |
 | `node dist/cli/setup.js reset-admin` | Redefine a senha do admin inicial para o `ADMIN_PASSWORD` atual (no Compose: `docker compose run --rm migrate node dist/cli/setup.js reset-admin`) |
 
 Teste de fumaça contra a API rodando (Git Bash): `bash scripts/smoke-test.sh`; outra URL com `API_URL=...`. Login por `SMOKE_EMAIL`/`SMOKE_PASSWORD` (aceita nome de usuário) ou pelo admin do `.env` da raiz.
@@ -49,7 +50,7 @@ O cookie de sessão é `SameSite=Strict` (`__Host-` sob HTTPS), e a API recusa e
 
 | Módulo | Responsabilidade |
 |---|---|
-| `auth` | Perfis `admin`, `editor`, `student` (permissões só em `domain/user.ts`); login `{ login, password }` (com "@" é e-mail); cadastro próprio sempre como aluno; conta demo; Google, Microsoft e GitHub (`oauth-routes.ts`, `external-login-service.ts`, `identity-providers.ts`) |
+| `auth` | Perfis `admin`, `editor`, `student` (permissões só em `domain/user.ts`); login `{ login, password }` (com "@" é e-mail); cadastro próprio sempre como aluno; conta demo; Google, Microsoft e GitHub (`oauth-routes.ts`, `external-login-service.ts`, `identity-providers.ts`); ligar um provedor revoga a senha anterior e a sessão dura no máximo 7 dias ([0028](adr/0028-endurecimento-da-autenticacao.md)) |
 | `courses` | Catálogo, categorias, vitrine (`category`, `level`, `sort`) e matrículas; `infrastructure/course-row.ts` é a consulta base, com a regra `visibleCourse`. Cursos do YouTube ([0026](adr/0026-catalogo-a-partir-de-playlists-do-youtube.md)): canais em `youtube-channels.ts`, sincronização em `catalog-sync-service.ts`, `npm run sync:youtube` para rodar na hora |
 | `reports` | Painel do administrador, só leitura, por SQL agregado sobre as tabelas dos outros módulos |
 
