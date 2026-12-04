@@ -461,6 +461,43 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .h6 {
   white-space: pre-line;
 }
 
+/* Curso do YouTube (ADR 0026): player, lista de aulas e crédito ao autor. */
+.mb-youtube-mark {
+  color: var(--mb-text-muted);
+}
+
+.mb-player {
+  border-radius: var(--mb-radius);
+  overflow: hidden;
+  background: #000;
+}
+
+/* Lista longa rola sozinha; posicionada por causa dos textos .visually-hidden. */
+.mb-lessons {
+  position: relative;
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.mb-lessons > .list-group-item {
+  padding-left: 0.75rem !important;
+}
+
+.mb-lesson-button {
+  color: var(--mb-text);
+  min-height: 44px;
+}
+
+.mb-lesson-button:hover {
+  background: var(--mb-surface-sunken);
+}
+
+.mb-lesson-button.active {
+  font-weight: 600;
+  color: var(--mb-brand-indigo);
+  box-shadow: inset 3px 0 0 var(--mb-brand-indigo);
+}
+
 .mb-my-course-cover {
   width: 100%;
   max-width: 10rem;

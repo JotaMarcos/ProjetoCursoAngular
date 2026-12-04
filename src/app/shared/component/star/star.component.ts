@@ -14,12 +14,13 @@ import {
 })
 
 export class StarComponent implements OnChanges {
+  /** null: curso sem avaliação (importado do YouTube); mostra o texto em vez de estrelas vazias. */
   @Input()
-  rating = 0;
+  rating: number | null = 0;
 
   starWidth = 0;
 
   ngOnChanges(): void {
-    this.starWidth = this.rating * 74 / 5;
+    this.starWidth = (this.rating ?? 0) * 74 / 5;
   }
 }

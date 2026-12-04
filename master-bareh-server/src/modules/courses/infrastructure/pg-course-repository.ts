@@ -10,11 +10,13 @@ import {
   type Category,
   type Course,
   type CourseInput,
+  type CourseLesson,
   type CoursePage,
   type NewCourse
 } from '../domain/course.js';
-import { selectCourses, toCourse } from './course-row.js';
+import { selectCourses, toCourse, visibleCourse } from './course-row.js';
 
+const ratingDesc = sql`courses.rating DESC NULLS LAST`;
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 
@@ -59,7 +61,7 @@ export class PgCourseRepository implements CourseRepository {
     const query = terms.map(term => `${term}:*`).join(' & ');
     const tsquery = sql`(to_tsquery('mb_simples', ${query}) || to_tsquery('mb_portugues', ${query}))`;
 
-    let filtered = this.db.selectFrom('courses').leftJoin('categories', 'categories.id', 'courses.category_id');
+    let filtered = this.db.selectFrom('courses').leftJoin('categories', 'categories.id', 'courses.category_id').where(visibleCourse);
     if (terms.length) {
       filtered = filtered.where(sql<boolean>`courses.search_vector @@ ${tsquery}`);
     }
@@ -70,7 +72,7 @@ export class PgCourseRepository implements CourseRepository {
       filtered = filtered.where('courses.level', '=', level);
     }
 
-    let rows = selectCourses(this.db).limit(pageSize).offset((page - 1) * pageSize);
+    let rows = selectCourses(this.db).where(visibleCourse).limit(pageSize).offset((page - 1) * pageSize);
     if (terms.length) {
       rows = rows.where(sql<boolean>`courses.search_vector @@ ${tsquery}`);
     }
@@ -84,17 +86,18 @@ export class PgCourseRepository implements CourseRepository {
       case 'relevancia':
         rows = rows.orderBy(sql`ts_rank(courses.search_vector, ${tsquery})`, 'desc');
         break;
+      // Curso sem avaliação (importado) vai depois dos avaliados: em DESC o NULL viria primeiro.
       case 'populares':
-        rows = rows.orderBy('students', 'desc').orderBy('courses.rating', 'desc');
+        rows = rows.orderBy('students', 'desc').orderBy(ratingDesc);
         break;
       case 'avaliacao':
-        rows = rows.orderBy('courses.rating', 'desc').orderBy('students', 'desc');
+        rows = rows.orderBy(ratingDesc).orderBy('students', 'desc');
         break;
       case 'recentes':
         rows = rows.orderBy(sql`courses.release_date DESC NULLS LAST`);
         break;
       case 'menor-preco':
-        rows = rows.orderBy('courses.price', 'asc').orderBy('courses.rating', 'desc');
+        rows = rows.orderBy('courses.price', 'asc').orderBy(ratingDesc);
         break;
       case 'nome':
         break;
@@ -116,12 +119,21 @@ export class PgCourseRepository implements CourseRepository {
 
   async categories(): Promise<Category[]> {
     const rows = await this.db.selectFrom('categories')
-      .leftJoin('courses', 'courses.category_id', 'categories.id')
+      .leftJoin('courses', join => join.onRef('courses.category_id', '=', 'categories.id').on(visibleCourse))
       .select(eb => ['categories.id', 'categories.slug', 'categories.name', 'categories.icon', eb.fn.count<number>('courses.id').as('courseCount')])
       .groupBy(['categories.id', 'categories.slug', 'categories.name', 'categories.icon', 'categories.position'])
       .orderBy('categories.position')
       .execute();
     return rows.map(row => ({ ...row, courseCount: Number(row.courseCount) }));
+  }
+
+  async lessons(courseId: number): Promise<CourseLesson[]> {
+    const rows = await this.db.selectFrom('lessons')
+      .select(['position', 'youtube_video_id as videoId', 'title', 'duration_seconds as duration'])
+      .where('course_id', '=', courseId)
+      .orderBy('position')
+      .execute();
+    return rows;
   }
 
   create(course: NewCourse, actor: Actor): Promise<Course> {

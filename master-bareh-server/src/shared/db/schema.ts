@@ -64,7 +64,8 @@ export interface CoursesTable {
   name: string;
   description: string;
   price: number;
-  rating: number;
+  /** null: curso importado, sem avaliação real (ADR 0026). */
+  rating: number | null;
   duration_minutes: number | null;
   code: string | null;
   release_date: string | null;
@@ -73,10 +74,30 @@ export interface CoursesTable {
   level: Generated<CourseLevel>;
   instructor: string | null;
   headline: string | null;
+  youtube_playlist_id: string | null;
+  youtube_channel_id: number | null;
+  synced_at: Date | null;
+  available: Generated<boolean>;
   created_by: number | null;
   updated_by: number | null;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
+}
+
+export interface YoutubeChannelsTable {
+  id: Generated<number>;
+  channel_id: string;
+  title: string;
+  url: string;
+  synced_at: Date | null;
+}
+
+export interface LessonsTable {
+  course_id: number;
+  position: number;
+  youtube_video_id: string;
+  title: string;
+  duration_seconds: number | null;
 }
 
 export interface AuditLogTable {
@@ -97,5 +118,7 @@ export interface Database {
   courses: CoursesTable;
   categories: CategoriesTable;
   enrollments: EnrollmentsTable;
+  youtube_channels: YoutubeChannelsTable;
+  lessons: LessonsTable;
   audit_log: AuditLogTable;
 }

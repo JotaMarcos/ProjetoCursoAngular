@@ -1,9 +1,13 @@
-<div class="crop" [style.width.px]="starWidth" role="img" [attr.aria-label]="'Avaliação ' + (rating | number: '1.0-1') + ' de 5'">
-    <div class="stars" aria-hidden="true">
-        <span class="fa-solid fa-star"></span>
-        <span class="fa-solid fa-star"></span>
-        <span class="fa-solid fa-star"></span>
-        <span class="fa-solid fa-star"></span>
-        <span class="fa-solid fa-star"></span>
-    </div>
-</div>
+@if (rating === null || rating === undefined) {
+  <span class="small text-body-secondary">Sem avaliações</span>
+} @else {
+  <div class="crop" [style.width.px]="starWidth" role="img" [attr.aria-label]="'Avaliação ' + (rating | number: '1.0-1') + ' de 5'">
+      <div class="stars" aria-hidden="true">
+          <span class="fa-solid fa-star"></span>
+          <span class="fa-solid fa-star"></span>
+          <span class="fa-solid fa-star"></span>
+          <span class="fa-solid fa-star"></span>
+          <span class="fa-solid fa-star"></span>
+      </div>
+  </div>
+}

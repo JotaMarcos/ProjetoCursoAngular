@@ -21,16 +21,63 @@
           <p class="mb-hero-lead fs-5 mb-3">{{ course.headline }}</p>
         }
         <div class="d-flex flex-wrap align-items-center gap-3">
-          <span class="d-inline-flex align-items-center gap-2 mb-hero-stars">
-            <span class="fw-bold" aria-hidden="true">{{ course.rating | number: '1.1-1' }}</span>
-            <app-star [rating]="course.rating"></app-star>
-          </span>
+          @if (course.rating !== null && course.rating !== undefined) {
+            <span class="d-inline-flex align-items-center gap-2 mb-hero-stars">
+              <span class="fw-bold" aria-hidden="true">{{ course.rating | number: '1.1-1' }}</span>
+              <app-star [rating]="course.rating"></app-star>
+            </span>
+          }
           <span>{{ studentsLabel(course.students) }}</span>
-          @if (course.instructor) {
+          @if (course.instructor && !course.source) {
             <span>Com {{ course.instructor }}</span>
           }
         </div>
       </header>
+
+      @if (course.source) {
+        <!-- Crédito ao autor: o conteúdo é dele e fica no canal dele (ADR 0026). -->
+        <section aria-labelledby="autor" class="card mb-4">
+          <div class="card-body d-flex flex-wrap align-items-center gap-3">
+            <span class="fa-brands fa-youtube fs-2 mb-youtube-mark" aria-hidden="true"></span>
+            <div class="flex-grow-1">
+              <h2 id="autor" class="h6 mb-1">Curso de <a [href]="course.source.channelUrl" target="_blank" rel="noopener">{{ course.source.channel }}<span class="visually-hidden"> (abre o canal no YouTube em outra aba)</span></a></h2>
+              <p class="small text-body-secondary mb-0">Aulas gratuitas publicadas pelo autor no YouTube. Se você gostar, inscreva-se no canal e apoie quem criou.</p>
+            </div>
+            <a [href]="course.source.playlistUrl" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
+              Ver no YouTube<span class="visually-hidden"> (abre em outra aba)</span>
+            </a>
+          </div>
+        </section>
+
+        <section aria-labelledby="aulas" class="mb-4">
+          <h2 id="aulas" class="h4">Aulas</h2>
+          @if (lessonsError) {
+            <p class="text-body-secondary" role="status">{{ lessonsError }}</p>
+          } @else if (currentLesson) {
+            <div class="ratio ratio-16x9 mb-3 mb-player">
+              <iframe [src]="playerUrl" [title]="'Aula ' + (currentLesson.position + 1) + ': ' + currentLesson.title"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen
+                referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
+            </div>
+            <ol class="list-group list-group-numbered mb-lessons" aria-label="Lista de aulas">
+              @for (lesson of lessons; track lesson.position) {
+                <li class="list-group-item d-flex align-items-center gap-2 p-0">
+                  <button type="button" class="btn btn-link text-start flex-grow-1 text-decoration-none py-2 px-3 mb-lesson-button"
+                    [class.active]="lesson === currentLesson" [attr.aria-current]="lesson === currentLesson ? 'true' : null"
+                    (click)="play(lesson)">
+                    <span>{{ lesson.title }}</span>
+                    @if (lesson.duration !== null) {
+                      <span class="small text-body-secondary ms-2"><span class="visually-hidden">, duração </span>{{ lessonDurationLabel(lesson.duration) }}</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="text-body-secondary" role="status">Carregando as aulas...</p>
+          }
+        </section>
+      }
 
       <section aria-labelledby="sobre" class="mb-4">
         <h2 id="sobre" class="h4">Sobre o curso</h2>
@@ -74,7 +121,11 @@
               {{ course.price | currency }}
             }
           </p>
-          <p class="small text-body-secondary">A matrícula é gratuita nesta fase do Master Bareh{{ course.price === 0 ? '' : '; o preço é só uma referência' }}.</p>
+          @if (course.source) {
+            <p class="small text-body-secondary">As aulas são abertas a todos. Matricule-se para guardar o curso em "Meus cursos" e marcar seu progresso.</p>
+          } @else {
+            <p class="small text-body-secondary">A matrícula é gratuita nesta fase do Master Bareh{{ course.price === 0 ? '' : '; o preço é só uma referência' }}.</p>
+          }
 
           <div aria-live="polite">
             @if (message) {

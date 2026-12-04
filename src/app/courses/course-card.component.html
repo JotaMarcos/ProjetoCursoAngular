@@ -16,10 +16,18 @@
       <p class="mb-course-headline mb-0">{{ course.headline }}</p>
     }
     @if (course.instructor) {
-      <p class="small text-body-secondary mb-0">{{ course.instructor }}</p>
+      <p class="small text-body-secondary mb-0">
+        @if (course.source) {
+          <span class="fa-brands fa-youtube me-1" aria-hidden="true"></span>{{ course.instructor }}<span class="visually-hidden">, no YouTube</span>
+        } @else {
+          {{ course.instructor }}
+        }
+      </p>
     }
     <div class="d-flex flex-wrap align-items-center gap-2 small">
-      <span class="fw-bold mb-rating-number" aria-hidden="true">{{ (course.rating ?? 0) | number: '1.1-1' }}</span>
+      @if (course.rating !== null && course.rating !== undefined) {
+        <span class="fw-bold mb-rating-number" aria-hidden="true">{{ course.rating | number: '1.1-1' }}</span>
+      }
       <app-star [rating]="course.rating"></app-star>
       <span class="text-body-secondary">{{ studentsLabel(course.students) }}</span>
     </div>

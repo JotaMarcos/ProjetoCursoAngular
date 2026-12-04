@@ -4,7 +4,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { Category, Course, CourseFilters, CoursePage } from './course';
+import { Category, Course, CourseFilters, CoursePage, Lesson } from './course';
 
 @Injectable({
   providedIn: 'root'
@@ -39,11 +39,17 @@ export class CourseService {
     return this.httpClient.get<Course>(`${this.coursesUrl}/${id}`);
   }
 
+  /** Aulas do curso do YouTube, públicas; vazio para curso cadastrado na plataforma. */
+  lessons(id: number): Observable<Lesson[]> {
+    return this.httpClient.get<Lesson[]>(`${this.coursesUrl}/${id}/lessons`);
+  }
+
   save(course: Course): Observable<Course> {
     // A API recebe a categoria pelo id; "category" e "students" são só de leitura.
     const payload: Record<string, unknown> = { ...course, categoryId: course.categoryId === undefined ? course.category?.id ?? null : course.categoryId };
     delete payload['category'];
     delete payload['students'];
+    delete payload['source'];
     return course.id
       ? this.httpClient.put<Course>(`${this.coursesUrl}/${course.id}`, payload)
       : this.httpClient.post<Course>(this.coursesUrl, payload);

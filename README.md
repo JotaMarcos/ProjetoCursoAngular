@@ -251,6 +251,7 @@ Documentadas em [`.env.example`](.env.example) (Docker Compose) e [`master-bareh
 | `LOG_LEVEL` | `info` | `fatal` a `trace`, ou `silent` |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requisições por IP por minuto |
 | `IMAGE_SEARCH` | `on` | `off` desliga a busca de imagem na web |
+| `YOUTUBE_API_KEY` | (vazio) | Chave da YouTube Data API v3: importa os cursos das playlists dos canais aprovados e sincroniza a cada 7 dias (ADR 0026). Para sincronizar já: `npm --prefix master-bareh-server run sync:youtube` |
 | `SESSION_TTL_HOURS` | `8` | Validade da sessão sem atividade, em horas (1 a 168) |
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | Falhas seguidas até bloquear a conta e duração do bloqueio |
 | `COOKIE_SECURE` | `true` em produção | Cookie só por HTTPS, com prefixo `__Host-`; em desenvolvimento (HTTP) fica `false` |
@@ -441,8 +442,8 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 🧭 Comandos do dia a dia, arquitetura e armadilhas conhecidas: **[Guia de desenvolvimento](docs/desenvolvimento.md)**.
 
 ```bash
-npm test -- --watch=false   # Frontend: 112 testes (Vitest + jsdom)
-npm run test:server         # API: 143 unitários + 93 de integração (PostgreSQL via Testcontainers)
+npm test -- --watch=false   # Frontend: 115 testes (Vitest + jsdom)
+npm run test:server         # API: 176 unitários + 101 de integração (PostgreSQL via Testcontainers)
 npm run arch                 # API: dependências entre camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # 38 verificações na API em execução, com login (Git Bash, Linux ou macOS)
 

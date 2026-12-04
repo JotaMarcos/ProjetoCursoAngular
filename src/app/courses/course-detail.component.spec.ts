@@ -3,10 +3,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { Course, Enrollment } from './course';
+import { Course, Enrollment, Lesson } from './course';
 import { CourseDetailComponent } from './course-detail.component';
 import { CourseModule } from './course.module';
 import { CourseService } from './course.service';
@@ -22,13 +22,13 @@ const enrollment = (progress = 0): Enrollment => ({ course: { ...course, student
 describe('CourseDetailComponent', () => {
   let enrollments: { mine: ReturnType<typeof vi.fn>; enroll: ReturnType<typeof vi.fn> };
 
-  const setup = async (loggedIn: boolean, retrieve = of(course)) => {
+  const setup = async (loggedIn: boolean, retrieve: Observable<Course> = of(course), lessons = of<Lesson[]>([])) => {
     enrollments = { mine: vi.fn(() => of([])), enroll: vi.fn(() => of(enrollment())) };
     TestBed.configureTestingModule({
       imports: [CourseModule],
       providers: [
         provideRouter([]), provideHttpClient(withXhr()), provideHttpClientTesting(),
-        { provide: CourseService, useValue: { retrieveById: vi.fn(() => retrieve) } },
+        { provide: CourseService, useValue: { retrieveById: vi.fn(() => retrieve), lessons: vi.fn(() => lessons) } },
         { provide: EnrollmentService, useValue: enrollments },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }) } } }
       ]
@@ -84,5 +84,46 @@ describe('CourseDetailComponent', () => {
   it('curso inexistente: aviso com link para a vitrine', async () => {
     const { root } = await setup(false, throwError(() => new HttpErrorResponse({ status: 404 })));
     expect(root.querySelector('[role="alert"]')!.textContent).toContain('Curso não encontrado');
+  });
+
+  describe('curso do YouTube', () => {
+    const youtube: Course = Object.assign(new Course(), {
+      ...course, id: 9, name: 'Java do zero', price: 0, rating: null, code: null, instructor: 'DevDojo',
+      source: { kind: 'youtube' as const, channel: 'DevDojo', channelUrl: 'https://www.youtube.com/@devdojo', playlistUrl: 'https://www.youtube.com/playlist?list=PL1', available: true }
+    });
+    const lessons: Lesson[] = [
+      { position: 0, videoId: 'aaaaaaaaaaa', title: 'Instalando o Java', duration: 754 },
+      { position: 1, videoId: 'bbbbbbbbbbb', title: 'Variáveis', duration: 3723 }
+    ];
+
+    it('dá o crédito ao canal, sem nota inventada, e abre as aulas sem pedir login', async () => {
+      const { root } = await setup(false, of(youtube), of(lessons));
+      const channel = root.querySelector<HTMLAnchorElement>('#autor a')!;
+      expect(channel.href).toBe('https://www.youtube.com/@devdojo');
+      expect(channel.rel).toBe('noopener');
+      expect(root.querySelector('.mb-hero-stars')).toBeNull();
+      expect(root.textContent).toContain('As aulas são abertas a todos');
+      const iframe = root.querySelector('iframe')!;
+      expect(iframe.src).toBe('https://www.youtube-nocookie.com/embed/aaaaaaaaaaa?rel=0');
+      expect(iframe.title).toBe('Aula 1: Instalando o Java');
+      expect(root.textContent).toContain('12:34');
+      expect(root.textContent).toContain('1:02:03');
+    });
+
+    it('escolher outra aula troca o vídeo e marca a aula atual', async () => {
+      const { fixture, root } = await setup(false, of(youtube), of(lessons));
+      const buttons = root.querySelectorAll<HTMLButtonElement>('.mb-lesson-button');
+      buttons[1]!.click();
+      fixture.detectChanges();
+      expect(root.querySelector('iframe')!.src).toContain('/embed/bbbbbbbbbbb');
+      expect(buttons[1]!.getAttribute('aria-current')).toBe('true');
+      expect(buttons[0]!.getAttribute('aria-current')).toBeNull();
+    });
+
+    it('id de vídeo fora do formato do YouTube nunca vira endereço do player', async () => {
+      const { root } = await setup(false, of(youtube), of([{ position: 0, videoId: 'javascript:alert(1)', title: 'x', duration: null }]));
+      expect(root.querySelector('iframe')).toBeNull();
+      expect(root.textContent).toContain('As aulas deste curso não estão disponíveis agora');
+    });
   });
 });

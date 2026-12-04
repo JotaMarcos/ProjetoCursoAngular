@@ -166,14 +166,19 @@
 }
 
 <ng-template #actions let-course>
-  <a [routerLink]="['/course/info', course.id]" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Editar ' + course.name">
-    <span class="fa-solid fa-pen me-1" aria-hidden="true"></span>Editar
-  </a>
-  @if (auth.canDeleteCourses()) {
-    <button type="button" class="btn btn-sm btn-outline-danger ms-md-2"
-      (click)="confirmDelete(course)" [attr.aria-label]="'Excluir ' + course.name">
-      <span class="fa-solid fa-trash me-1" aria-hidden="true"></span>Excluir
-    </button>
+  @if (course.source) {
+    <!-- Curso importado segue a playlist do autor: a sincronização desfaria qualquer edição. -->
+    <span class="small text-body-secondary"><span class="fa-brands fa-youtube me-1" aria-hidden="true"></span>Do YouTube, atualizado pelo canal</span>
+  } @else {
+    <a [routerLink]="['/course/info', course.id]" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Editar ' + course.name">
+      <span class="fa-solid fa-pen me-1" aria-hidden="true"></span>Editar
+    </a>
+    @if (auth.canDeleteCourses()) {
+      <button type="button" class="btn btn-sm btn-outline-danger ms-md-2"
+        (click)="confirmDelete(course)" [attr.aria-label]="'Excluir ' + course.name">
+        <span class="fa-solid fa-trash me-1" aria-hidden="true"></span>Excluir
+      </button>
+    }
   }
 </ng-template>
 

@@ -27,3 +27,4 @@
 | [0023](0023-vitrine-de-cursos-e-matricula-gratuita.md) | Vitrine de cursos com categorias e matrícula gratuita no módulo de cursos | aceita | |
 | [0024](0024-paineis-do-administrador-e-do-aluno.md) | Painéis do administrador e do aluno, com gráficos próprios em HTML e SVG | aceita | |
 | [0025](0025-conta-de-demonstracao-sempre-disponivel.md) | Conta de demonstração sempre disponível quando ligada | aceita | complementa 0021 |
+| [0026](0026-catalogo-a-partir-de-playlists-do-youtube.md) | Catálogo a partir de playlists públicas do YouTube | proposta | |

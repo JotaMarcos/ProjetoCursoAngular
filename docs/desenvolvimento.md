@@ -50,7 +50,7 @@ O cookie de sessão é `SameSite=Strict` (`__Host-` sob HTTPS), e a API recusa e
 | Módulo | Responsabilidade |
 |---|---|
 | `auth` | Perfis `admin`, `editor`, `student` (permissões só em `domain/user.ts`); login `{ login, password }` (com "@" é e-mail); cadastro próprio sempre como aluno; conta demo; Google, Microsoft e GitHub (`oauth-routes.ts`, `external-login-service.ts`, `identity-providers.ts`) |
-| `courses` | Catálogo, categorias, vitrine (`category`, `level`, `sort`) e matrículas; `infrastructure/course-row.ts` é a consulta base |
+| `courses` | Catálogo, categorias, vitrine (`category`, `level`, `sort`) e matrículas; `infrastructure/course-row.ts` é a consulta base, com a regra `visibleCourse`. Cursos do YouTube ([0026](adr/0026-catalogo-a-partir-de-playlists-do-youtube.md)): canais em `youtube-channels.ts`, sincronização em `catalog-sync-service.ts`, `npm run sync:youtube` para rodar na hora |
 | `reports` | Painel do administrador, só leitura, por SQL agregado sobre as tabelas dos outros módulos |
 
 Regras ficam no domínio como funções puras testadas com dublês (`searchTerms`, `effectiveSort`, `summarize`, `completionRate`). Erros de domínio viram HTTP em `shared/http/error-handler.ts`; falhas do login externo viram redirecionamento para `/login?erro=<motivo>`.
@@ -86,7 +86,7 @@ Visual: tokens `--mb-*` em `src/design-system.css`, sobre o Bootstrap 5.3. Cor n
 - **SQL:** em `ORDER BY ... DESC`, `NULL` vem primeiro; use `coalesce` em expressões booleanas. Com join, qualifique as colunas (`courses.name`). Valor novo de enum não pode ser usado na mesma transação em que foi criado (compare com `::text`).
 - **Angular:** espaço que fica só entre dois elementos some no template; use `&nbsp;` ou deixe o espaço dentro do texto.
 - **Acessibilidade:** o cinza `#6c757d` do Bootstrap não tem contraste suficiente no tema escuro; botões secundários usam `--mb-text-muted`. `.visually-hidden` é absoluto: dentro de um contêiner com rolagem, o contêiner precisa de `position: relative`.
-- **CSP:** `script-src 'self'` no Netlify e no Nginx; nada de script inline no `index.html`. Por isso `inlineCritical: false` no `angular.json`.
+- **CSP:** `script-src 'self'` no Netlify e no Nginx; nada de script inline no `index.html`. Por isso `inlineCritical: false` no `angular.json`. Domínio externo novo (imagem, player) entra nos dois arquivos; hoje só Wikimedia, `i.ytimg.com` e o player `youtube-nocookie.com`.
 - **Windows (PowerShell 5.1):** `Set-Content -Encoding utf8` grava BOM; prefira o editor ou `[IO.File]::WriteAllText` com `UTF8Encoding($false)`.
 
 ## Conferência de acessibilidade e visual

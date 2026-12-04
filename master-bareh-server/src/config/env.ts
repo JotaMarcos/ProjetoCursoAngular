@@ -57,6 +57,9 @@ const apiEnvSchema = databaseEnvSchema.extend(personalDataEnvSchema.shape).exten
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   IMAGE_SEARCH: z.enum(['on', 'off']).default('on'),
+  // Catálogo a partir de playlists do YouTube (ADR 0026). Sem chave, nada é importado nem atualizado.
+  YOUTUBE_API_KEY: z.string().trim().regex(/^[A-Za-z0-9_-]{20,100}$/, 'chave da YouTube Data API inválida').optional()
+    .or(z.literal('').transform(() => undefined)),
   // Validade da sessão sem atividade; cada requisição autenticada renova o prazo.
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(8),
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
