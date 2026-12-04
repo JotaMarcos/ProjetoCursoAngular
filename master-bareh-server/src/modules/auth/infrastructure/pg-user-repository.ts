@@ -79,9 +79,19 @@ export class PgUserRepository implements UserRepository {
         .values({ provider, subject, user_id: userId })
         .onConflict(conflict => conflict.columns(['provider', 'subject']).doNothing())
         .executeTakeFirst();
-      if (Number(linked.numInsertedOrUpdatedRows ?? 0) > 0) {
-        await recordAudit(trx, { actor: null, action: 'update', entity: 'user', entityId: userId, changes: { identityLinked: provider } });
+      if (Number(linked.numInsertedOrUpdatedRows ?? 0) === 0) {
+        return;
       }
+      // O cadastro próprio não confirma o e-mail: a senha pode ter sido criada por outra pessoa com o
+      // e-mail da vítima (sequestro prévio de conta, CWE-287). O provedor acabou de provar quem é o dono,
+      // então a senha anterior deixa de valer e as sessões abertas com ela terminam (ADR 0028).
+      const revoked = await trx.updateTable('users').set({ password_hash: null })
+        .where('id', '=', userId).where('password_hash', 'is not', null)
+        .returning('id').executeTakeFirst();
+      if (revoked) {
+        await trx.deleteFrom('sessions').where('user_id', '=', userId).execute();
+      }
+      await recordAudit(trx, { actor: null, action: 'update', entity: 'user', entityId: userId, changes: { identityLinked: provider, passwordRevoked: Boolean(revoked) } });
     });
   }
 

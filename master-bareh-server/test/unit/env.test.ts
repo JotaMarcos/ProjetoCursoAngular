@@ -52,7 +52,7 @@ describe('dados pessoais (ADR 0020)', () => {
 });
 
 describe('admin inicial e conta demo (ADRs 0019 e 0021)', () => {
-  const admin = { ADMIN_EMAIL: 'admin@cursos.test', ADMIN_PASSWORD: 'Code#@!1439$10' };
+  const admin = { ADMIN_EMAIL: 'admin@cursos.test', ADMIN_PASSWORD: 'senha-ficticia-de-teste-123' };
 
   test('nome de usuário do admin em minúsculas; demo desligada por padrão', () => {
     const env = loadAdminEnv({ ...admin, ADMIN_USERNAME: 'Master-Bareh-Admin' });

@@ -47,6 +47,11 @@ Com ID e segredo configurados, `GET /api/auth/options` lista o provedor em `prov
 - Quando entra pelo provedor com e-mail verificado
 - Então a conta do provedor é ligada a esse aluno, sem conta nova
 
+#### Cenário: senha anterior deixa de valer (ADR 0028)
+- Dado um aluno com senha, criada pelo cadastro próprio, que não confirma o e-mail
+- Quando o provedor é ligado à conta pela primeira vez
+- Então a senha deixa de valer, as sessões abertas terminam e a auditoria registra `passwordRevoked: true`; daí em diante a pessoa entra pelo provedor
+
 #### Cenário: falhas
 - Quando o `state` não confere ou o cookie falta, a pessoa cancela, o e-mail não é verificado, o e-mail é de admin, editor ou da conta demo, a conta está desativada ou o provedor falha
 - Então volta para `/login?erro=<motivo>` (`expirado`, `cancelado`, `email-nao-verificado`, `conta-da-equipe`, `conta-desativada`, `provedor-indisponivel`) sem sessão
@@ -65,7 +70,12 @@ Cinco falhas seguidas bloqueiam a conta por 15 minutos (`LOGIN_MAX_ATTEMPTS` e `
 - Então a conta fica bloqueada por 15 minutos
 
 ### Requisito: sessão no servidor com cookie
-A sessão usa um token de 256 bits em cookie `HttpOnly`, `SameSite=Strict`, com `Secure` e prefixo `__Host-` quando há HTTPS. Só o SHA-256 do token é guardado no banco. A sessão vence após 8 horas sem atividade (`SESSION_TTL_HOURS`, de 1 a 168) e é renovada a cada uso.
+A sessão usa um token de 256 bits em cookie `HttpOnly`, `SameSite=Strict`, com `Secure` e prefixo `__Host-` quando há HTTPS. Só o SHA-256 do token é guardado no banco. A sessão vence após 8 horas sem atividade (`SESSION_TTL_HOURS`, de 1 a 168) e é renovada a cada uso, mas nunca passa de 7 dias desde o login (ADR 0028). Respostas da API têm `Cache-Control: no-store`.
+
+#### Cenário: limite absoluto
+- Dado uma sessão usada a cada poucas horas desde o login
+- Quando se completam 7 dias do login
+- Então a próxima requisição recebe `401` e é preciso entrar de novo
 
 #### Cenário: sessão vencida
 - Dado uma sessão sem atividade há mais de 8 horas

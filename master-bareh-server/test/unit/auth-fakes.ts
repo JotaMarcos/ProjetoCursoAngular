@@ -20,7 +20,7 @@ export class InMemoryUsers implements UserRepository {
   users: StoredUser[] = [];
   identities = new Map<string, number>();
 
-  constructor(private readonly now: () => Date) {}
+  constructor(readonly now: () => Date) {}
 
   async findCredentials(login: string) {
     const key = login.toLowerCase();
@@ -88,19 +88,19 @@ export class InMemoryUsers implements UserRepository {
 }
 
 export class InMemorySessions implements SessionStore {
-  sessions = new Map<string, { userId: number; expiresAt: Date }>();
+  sessions = new Map<string, { userId: number; expiresAt: Date; createdAt: Date }>();
 
   constructor(private readonly users: InMemoryUsers) {}
 
   async create(tokenHash: Buffer, userId: number, expiresAt: Date) {
-    this.sessions.set(tokenHash.toString('hex'), { userId, expiresAt });
+    this.sessions.set(tokenHash.toString('hex'), { userId, expiresAt, createdAt: this.users.now() });
   }
 
   async find(tokenHash: Buffer, now: Date) {
     const session = this.sessions.get(tokenHash.toString('hex'));
     const user = session && await this.users.findById(session.userId);
     if (!session || !user || !user.active || session.expiresAt <= now) return null;
-    return { user, expiresAt: session.expiresAt };
+    return { user, expiresAt: session.expiresAt, createdAt: session.createdAt };
   }
 
   async extend(tokenHash: Buffer, expiresAt: Date) {

@@ -115,12 +115,12 @@
           }
           <div class="flex-grow-1">
             <input id="imageUrl" name="imageUrl" type="url" class="form-control" [(ngModel)]="course.imageUrl" #imageUrl="ngModel"
-              [maxlength]="limits.imageUrl" pattern="(/assets/.+|https://.+)" autocomplete="off"
+              [maxlength]="limits.imageUrl" pattern="(/assets/.+|https://(upload\.wikimedia\.org|thumb\.wikimedia\.org|i\.ytimg\.com)/.+)" autocomplete="off"
               [class.is-invalid]="imageUrl.invalid && (imageUrl.touched || courseForm.submitted)" aria-describedby="imageUrl-ajuda imageUrl-erro">
             <div id="imageUrl-ajuda" class="form-text">
               Opcional. {{ isNew ? 'Em branco, a imagem é buscada na Wikipedia a partir do nome.' : 'Em branco, mantém a imagem atual.' }}
             </div>
-            <div id="imageUrl-erro" class="invalid-feedback">Use um endereço HTTPS.</div>
+            <div id="imageUrl-erro" class="invalid-feedback">Use uma imagem da Wikipedia (upload.wikimedia.org) ou deixe em branco.</div>
           </div>
         </div>
       </div>

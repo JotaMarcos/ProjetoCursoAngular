@@ -41,7 +41,8 @@ function decodeTransaction(raw: string | undefined): StoredTransaction | null {
   if (!raw) return null;
   try {
     const parsed = transactionSchema.safeParse(JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')));
-    return parsed.success ? parsed.data : null;
+    // Defesa em profundidade: o cookie é do servidor, mas o destino é conferido de novo na volta (CWE-601).
+    return parsed.success ? { ...parsed.data, returnUrl: safeReturnUrl(parsed.data.returnUrl) } : null;
   } catch {
     return null;
   }

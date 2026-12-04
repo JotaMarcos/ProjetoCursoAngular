@@ -13,10 +13,10 @@ export class PgSessionStore implements SessionStore {
     await this.db.insertInto('sessions').values({ token_hash: tokenHash, user_id: userId, expires_at: expiresAt }).execute();
   }
 
-  async find(tokenHash: Buffer, now: Date): Promise<{ user: User; expiresAt: Date } | null> {
+  async find(tokenHash: Buffer, now: Date): Promise<{ user: User; expiresAt: Date; createdAt: Date } | null> {
     const row = await this.db.selectFrom('sessions')
       .innerJoin('users', 'users.id', 'sessions.user_id')
-      .select([...USER_COLUMNS, 'sessions.expires_at as expiresAt'])
+      .select([...USER_COLUMNS, 'sessions.expires_at as expiresAt', 'sessions.created_at as createdAt'])
       .where('sessions.token_hash', '=', tokenHash)
       .where('sessions.expires_at', '>', now)
       .where('users.active', '=', true)
@@ -24,7 +24,7 @@ export class PgSessionStore implements SessionStore {
     if (!row) {
       return null;
     }
-    return { user: toUser(row, this.cipher), expiresAt: row.expiresAt };
+    return { user: toUser(row, this.cipher), expiresAt: row.expiresAt, createdAt: row.createdAt };
   }
 
   async extend(tokenHash: Buffer, expiresAt: Date): Promise<void> {

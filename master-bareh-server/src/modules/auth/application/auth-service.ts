@@ -22,6 +22,8 @@ export interface ActiveSession {
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 // Renovar a cada requisição geraria uma escrita por chamada; 5 minutos de folga bastam.
 const RENEW_AFTER_MS = 5 * 60_000;
+/** Depois de 7 dias do login, a sessão termina mesmo em uso; é preciso entrar de novo. */
+export const SESSION_MAX_AGE_MS = 7 * 24 * 3_600_000;
 
 /** O banco guarda só o SHA-256: quem lê a tabela sessions não consegue usar as sessões. */
 export interface NewSession {
@@ -100,8 +102,14 @@ export class AuthService {
     if (!session) {
       return null;
     }
+    // Limite absoluto desde o login: um token roubado e usado sem parar não renova para sempre (CWE-613).
+    const absoluteEnd = session.createdAt.getTime() + SESSION_MAX_AGE_MS;
+    if (now.getTime() >= absoluteEnd) {
+      await this.sessions.delete(tokenHash);
+      return null;
+    }
 
-    const expiresAt = this.expiresFrom(now);
+    const expiresAt = new Date(Math.min(this.expiresFrom(now).getTime(), absoluteEnd));
     if (expiresAt.getTime() - session.expiresAt.getTime() < RENEW_AFTER_MS) {
       return { user: session.user, expiresAt: session.expiresAt, renewed: false };
     }

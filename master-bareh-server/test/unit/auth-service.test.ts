@@ -105,6 +105,19 @@ describe('AuthService', () => {
     expect(await auth.authenticate("' OR 1=1 --")).toBeNull();
   });
 
+  test('sessão em uso contínuo termina 7 dias após o login (limite absoluto)', async () => {
+    const { token } = await auth.login('editor@cursos.test', PASSWORD);
+    // Uso a cada 6 horas: sem o limite, a renovação manteria a sessão para sempre.
+    for (let hours = 6; hours < 7 * 24; hours += 6) {
+      advance(6 * 60);
+      expect(await auth.authenticate(token)).not.toBeNull();
+    }
+    const last = await auth.authenticate(token);
+    expect(last!.expiresAt.toISOString()).toBe('2026-12-08T12:00:00.000Z');
+    advance(6 * 60);
+    expect(await auth.authenticate(token)).toBeNull();
+  });
+
   test('logout encerra a sessão', async () => {
     const { token } = await auth.login('editor@cursos.test', PASSWORD);
     await auth.logout(token);

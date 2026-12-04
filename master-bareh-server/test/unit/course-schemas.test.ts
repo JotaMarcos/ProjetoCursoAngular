@@ -25,6 +25,8 @@ describe('courseInputSchema', () => {
     ['código com símbolos', { ...valid, code: 'A B;' }],
     ['imagem javascript:', { ...valid, imageUrl: 'javascript:alert(1)' }],
     ['imagem http', { ...valid, imageUrl: 'http://example.com/a.png' }],
+    ['imagem HTTPS de terceiro (pixel de rastreio)', { ...valid, imageUrl: 'https://rastreio.example/p.gif' }],
+    ['domínio liberado como prefixo de outro', { ...valid, imageUrl: 'https://upload.wikimedia.org.example.com/a.png' }],
     ['duração fracionada', { ...valid, duration: 1.5 }],
     ['nome em branco', { ...valid, name: '   ' }]
   ])('rejeita %s', (_case, body) => {
