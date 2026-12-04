@@ -17,6 +17,11 @@ export interface ChannelSource {
   ref: { id: string } | { username: string } | { handle: string };
   /** Categoria quando o título da playlist não indicar outra. */
   category: CategorySlug;
+  /**
+   * Canal de conteúdo misto (dicas, notícias, vídeos soltos): só entram playlists cujo título tenha
+   * uma destas palavras. Sem a lista, toda playlist candidata do canal entra.
+   */
+  titleIncludes?: readonly string[];
 }
 
 export interface Channel {
@@ -87,9 +92,17 @@ export function classifyLevel(title: string): Level {
 // Conteúdo que não é curso: transmissões, podcasts, vídeos curtos e listas de reprodução genéricas.
 const NOT_A_COURSE = ['live', 'lives', 'ao vivo', 'podcast', 'podcasts', 'shorts', 'short', 'cortes', 'videos curtos', 'uploads', 'favoritos', 'react ao vivo'];
 
-/** Candidata a curso antes de buscar as aulas: título útil e quantidade mínima de vídeos. */
-export function isCourseCandidate(playlist: Playlist): boolean {
-  return playlist.itemCount >= MIN_LESSONS && playlist.title.trim().length > 0 && !matches(normalize(playlist.title), NOT_A_COURSE);
+/**
+ * Candidata a curso antes de buscar as aulas: título útil, quantidade mínima de vídeos e, no canal
+ * de conteúdo misto, uma das palavras exigidas no título. Filtrar aqui poupa a cota da API.
+ */
+export function isCourseCandidate(playlist: Playlist, titleIncludes?: readonly string[]): boolean {
+  const title = normalize(playlist.title);
+  const required = titleIncludes?.map(word => normalize(word).trim()).filter(Boolean) ?? [];
+  return playlist.itemCount >= MIN_LESSONS
+    && playlist.title.trim().length > 0
+    && !matches(title, NOT_A_COURSE)
+    && (required.length === 0 || matches(title, required));
 }
 
 /** "PT1H2M3S" (ISO 8601 do YouTube) em segundos; null se não reconhecer. */

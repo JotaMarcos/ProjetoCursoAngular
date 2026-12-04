@@ -72,7 +72,7 @@ Só o admin remove cursos.
 Excluir um curso remove as matrículas dele; a auditoria guarda o curso excluído sem a contagem de alunos.
 
 ### Requisito: cursos a partir de playlists do YouTube (ADR 0026)
-Com `YOUTUBE_API_KEY`, a API sincroniza a cada 7 dias as playlists públicas dos canais aprovados. Playlist com ao menos 5 vídeos públicos e incorporáveis vira curso gratuito, sem avaliação (`rating: null`), com `source: { kind: 'youtube', channel, channelUrl, playlistUrl, available }` e o canal como instrutor. Lives, podcasts e shorts ficam de fora. Categoria e nível vêm do título, com a categoria do canal como padrão. Sem avaliação, o curso vem depois dos avaliados nas ordens que usam a nota.
+Com `YOUTUBE_API_KEY`, a API sincroniza a cada 7 dias as playlists públicas dos canais aprovados. Playlist com ao menos 5 vídeos públicos e incorporáveis vira curso gratuito, sem avaliação (`rating: null`), com `source: { kind: 'youtube', channel, channelUrl, playlistUrl, available }` e o canal como instrutor. Lives, podcasts e shorts ficam de fora. Em canal de conteúdo misto, só entram playlists cujo título tenha uma das palavras definidas para o canal (como "curso", "aula" ou "do zero"); a playlist que deixa de passar no filtro sai do catálogo na rodada seguinte. Categoria e nível vêm do título, com a categoria do canal como padrão. Sem avaliação, o curso vem depois dos avaliados nas ordens que usam a nota.
 
 #### Cenário: aulas abertas
 - Dado um curso do YouTube

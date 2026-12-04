@@ -78,7 +78,7 @@ export class CatalogSyncService {
     }
     const kept: string[] = [];
     for (const playlist of playlists) {
-      if (!isCourseCandidate(playlist)) {
+      if (!isCourseCandidate(playlist, source.titleIncludes)) {
         report.skipped++;
         continue;
       }
