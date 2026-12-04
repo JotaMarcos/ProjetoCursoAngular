@@ -42,6 +42,15 @@ describe('GlossaryComponent', () => {
     expect(root.querySelectorAll('h3').length).toBeGreaterThan(10);
   });
 
+  it('termos do site levam à página em que aparecem', () => {
+    const { fixture, root } = render();
+    fixture.componentInstance.filter = 'progresso';
+    fixture.detectChanges();
+    const link = root.querySelector<HTMLAnchorElement>('article a')!;
+    expect(link.textContent!.trim()).toBe('Ver no site: Meus cursos');
+    expect(link.getAttribute('href')).toBe('/my-courses');
+  });
+
   it('ids únicos (âncoras e aria-labelledby)', () => {
     const ids = glossary().flatMap(section => [section.id, ...section.terms.map(item => item.id)]);
     expect(new Set(ids).size).toBe(ids.length);

@@ -54,6 +54,12 @@ describe('AdminDashboardComponent', () => {
     expect(root.textContent).toContain('master-bareh-admin criou o curso Excel essencial');
   });
 
+  it('categoria e curso das barras levam à vitrine filtrada e à página do curso', () => {
+    const { root } = setup(AdminDashboardComponent, { admin: vi.fn(() => of(admin)) });
+    const hrefs = Array.from(root.querySelectorAll<HTMLAnchorElement>('app-bar-list a')).map(link => link.getAttribute('href'));
+    expect(hrefs).toEqual(['/courses?categoria=dados', '/courses/1']);
+  });
+
   it('trocar o período consulta de novo e marca o botão; trocar a série não consulta', () => {
     const service = { admin: vi.fn(() => of(admin)) };
     const { fixture, root } = setup(AdminDashboardComponent, service);
@@ -89,6 +95,10 @@ describe('StudentDashboardComponent', () => {
     expect(root.querySelector('h1')!.textContent).toContain('Olá, Maria!');
     expect(root.textContent).toContain('Continue de onde parou.');
     expect(root.querySelector('#continuar')!.parentElement!.textContent).toContain('Curso 1');
+    // "Continuar" abre o próprio curso, não a lista de Meus cursos.
+    const resume = root.querySelector<HTMLAnchorElement>('#continuar')!.closest('.card-body')!.querySelector<HTMLAnchorElement>('a.btn-primary')!;
+    expect(resume.getAttribute('href')).toBe('/courses/1');
+    expect(resume.textContent!.replace(/\s+/g, ' ').trim()).toBe('Continuar Curso 1');
     expect(root.querySelectorAll('app-course-card')).toHaveLength(2);
     expect(root.querySelector('app-course-card h3')).not.toBeNull();
   });

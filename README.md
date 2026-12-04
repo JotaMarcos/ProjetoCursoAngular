@@ -21,7 +21,8 @@ Frontend em Angular 22, API REST em Node.js e TypeScript sobre PostgreSQL 18, im
 [API](#api-rest) ·
 [Segurança](#segurança) ·
 [Testes](#testes) ·
-[Operação](#operação)
+[Operação](#operação) ·
+[Uso em aula](#uso-em-aula)
 
 </div>
 
@@ -37,7 +38,11 @@ O Master Bareh reúne em um só lugar cursos gratuitos e completos, com crédito
 | **Contas** | Cadastro próprio do aluno, entrada por e-mail ou nome de usuário e login com Google, Microsoft ou GitHub |
 | **Acessibilidade** | WCAG 2.2 AA verificada com axe-core, temas claro, escuro e do dispositivo, quatro paletas de destaque |
 | **Privacidade** | E-mail e nome cifrados no banco (AES-256-GCM); senhas apenas como hash scrypt |
-| **Qualidade** | 123 testes no frontend, 187 unitários e 103 de integração na API, regras de arquitetura verificadas no build |
+| **Qualidade** | 125 testes no frontend, 187 unitários e 103 de integração na API, regras de arquitetura verificadas no build |
+
+### Problema atendido
+
+Há muito conteúdo gratuito e de qualidade em português, mas espalhado: quem está começando não sabe por onde ir, não acompanha o próprio avanço e perde de vista quem produziu o material. O Master Bareh organiza esse conteúdo por área e nível, credita o autor, registra a matrícula e o progresso de cada aluno e oferece à equipe um painel para saber o que está sendo procurado e concluído. Tudo pensado para pessoas com qualquer nível de familiaridade com tecnologia, no celular ou no computador.
 
 > A demonstração roda no plano gratuito do Render: depois de 15 minutos sem acesso, a primeira resposta pode levar cerca de 1 minuto. O botão **Experimentar como aluno**, na tela de entrada, abre uma conta de demonstração sem cadastro.
 
@@ -499,7 +504,7 @@ Para reportar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 ## Testes
 
 ```bash
-npm test -- --watch=false   # Frontend: 123 testes (Vitest + jsdom)
+npm test -- --watch=false   # Frontend: 125 testes (Vitest + jsdom)
 npm run test:server         # API: 187 unitários + 103 de integração (PostgreSQL via Testcontainers)
 npm --prefix master-bareh-server run arch   # Camadas e módulos (dependency-cruiser)
 bash scripts/smoke-test.sh  # Verificações na API em execução, com login (Git Bash, Linux ou macOS)
@@ -589,6 +594,43 @@ O `esbuild.exe` está em uso por um `npm start` ou `npm run server` aberto. Ence
 
 ---
 
+## Uso em aula
+
+O repositório serve como projeto didático completo: cada conceito tem um exemplo real, testado e documentado, do formulário Angular ao deploy.
+
+### Objetivos de aprendizagem
+
+Ao estudar o projeto, o aluno deve ser capaz de:
+
+| Objetivo | Onde ver no código |
+|---|---|
+| Organizar um SPA Angular em módulos por funcionalidade, com rotas, guards e interceptors | [`src/app/courses/course.module.ts`](src/app/courses/course.module.ts), [`auth.guard.ts`](src/app/auth/auth.guard.ts), [`auth.interceptor.ts`](src/app/auth/auth.interceptor.ts) |
+| Construir formulários acessíveis, com validação e mensagens de erro associadas ao campo | [`register.component.html`](src/app/auth/register.component.html), [`course-info.component.html`](src/app/courses/course-info.component.html) |
+| Manter o estado da tela na URL (filtros, página, ordenação) | [`catalog.component.ts`](src/app/courses/catalog.component.ts) |
+| Desenhar uma API REST com validação na borda e códigos HTTP corretos | [`course-routes.ts`](master-bareh-server/src/modules/courses/http/course-routes.ts), [`course-schemas.ts`](master-bareh-server/src/modules/courses/http/course-schemas.ts) |
+| Separar domínio, casos de uso e infraestrutura (arquitetura hexagonal) e verificar as regras automaticamente | [`modules/courses/`](master-bareh-server/src/modules/courses/), [`.dependency-cruiser.cjs`](master-bareh-server/.dependency-cruiser.cjs) |
+| Versionar o banco com migrations reversíveis e usar busca textual do PostgreSQL | [`migrations/`](master-bareh-server/src/shared/db/migrations/), [ADR 0016](docs/adr/0016-busca-textual-no-postgresql.md) |
+| Autenticar com sessão em cookie, hash de senha e login social com PKCE | [`auth-service.ts`](master-bareh-server/src/modules/auth/application/auth-service.ts), [`oauth-routes.ts`](master-bareh-server/src/modules/auth/http/oauth-routes.ts) |
+| Proteger dados pessoais com criptografia e índice cego | [`shared/crypto/`](master-bareh-server/src/shared/crypto/), [ADR 0020](docs/adr/0020-dados-pessoais-cifrados-na-aplicacao.md) |
+| Integrar uma API externa respeitando cota, tempo limite e política de uso | [`catalog-sync-service.ts`](master-bareh-server/src/modules/courses/application/catalog-sync-service.ts), [`youtube-data-api.ts`](master-bareh-server/src/modules/courses/infrastructure/youtube-data-api.ts) |
+| Escrever testes unitários com dublês e testes de integração com banco real | [`test/unit/`](master-bareh-server/test/unit/), [`test/integration/`](master-bareh-server/test/integration/) |
+| Registrar decisões técnicas com contexto e consequências | [`docs/adr/`](docs/adr/README.md) |
+| Publicar com Docker, HTTPS e cabeçalhos de segurança | [`docker-compose.yml`](docker-compose.yml), [`deploy/`](deploy/) |
+
+### Roteiro sugerido
+
+1. **Visão do produto:** navegar pela [demonstração](https://master-bareh.netlify.app) como aluno (botão *Experimentar como aluno*) e listar as telas e os fluxos.
+2. **Frontend:** seguir uma ação do clique até a chamada HTTP (vitrine, filtro, matrícula) e alterar um componente com o teste correspondente.
+3. **API e domínio:** ler uma regra pura do domínio, seu teste unitário e a rota que a expõe; acrescentar um filtro novo de ponta a ponta.
+4. **Banco:** escrever uma migration com `up` e `down` e conferir no teste de integração.
+5. **Segurança:** relacionar cada linha da tabela de [Segurança](#segurança) ao código e ao item do OWASP Top 10.
+6. **Decisões:** ler duas ADRs, uma aceita e uma substituída, e redigir uma ADR para uma mudança proposta pela turma.
+7. **Entrega:** subir a pilha com Docker Compose e validar com o [teste de fumaça](scripts/smoke-test.sh) e o [roteiro de testes](docs/ROTEIRO-DE-TESTES.md).
+
+Materiais de apoio: [Guia de desenvolvimento](docs/desenvolvimento.md), [Design system e auditoria de acessibilidade](docs/design-system.md), [Login social passo a passo](docs/login-social.md) e o [glossário do próprio site](https://master-bareh.netlify.app/glossario), que explica em linguagem simples os termos de tecnologia usados nas aulas.
+
+---
+
 ## Como o projeto é conduzido
 
 - **Decisões:** [`docs/adr/`](docs/adr/README.md), uma por arquivo. Decisões aceitas não são reescritas: uma nova substitui a antiga, com referência cruzada.
@@ -614,3 +656,5 @@ O `esbuild.exe` está em uso por um `npm start` ou `npm run server` aberto. Ence
 **João Marcos Aires Duarte** · [@JotaMarcos](https://github.com/JotaMarcos)
 
 Projeto iniciado como estudo prático de Angular (componentes, módulos, rotas, formulários, pipes e serviços HTTP) e evoluído para uma aplicação completa, com API própria, banco PostgreSQL, autenticação, criptografia de dados pessoais, catálogo integrado ao YouTube e implantação com Docker.
+
+**Contribuição do autor:** concepção do produto e das regras de negócio, condução das etapas de entrega, decisões de arquitetura registradas e aceitas em ADRs, curadoria dos canais do catálogo, critérios de acessibilidade e de segurança, validação das entregas em homologação e preparação do material didático.
