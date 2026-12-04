@@ -89,14 +89,20 @@
         <h2 id="detalhes" class="h4">Detalhes</h2>
         <dl class="row mb-0">
           <dt class="col-sm-4">Nível</dt>
-          <dd class="col-sm-8">{{ levelLabel(course.level) }}</dd>
+          <dd class="col-sm-8">
+            @if (course.level && course.level !== 'todos') {
+              <a routerLink="/courses" [queryParams]="{ nivel: course.level }">{{ levelLabel(course.level) }}<span class="visually-hidden">: ver outros cursos deste nível</span></a>
+            } @else {
+              {{ levelLabel(course.level) }}
+            }
+          </dd>
           @if (course.duration) {
             <dt class="col-sm-4">Duração</dt>
             <dd class="col-sm-8">{{ durationLabel(course.duration) }}</dd>
           }
           @if (course.category) {
             <dt class="col-sm-4">Categoria</dt>
-            <dd class="col-sm-8">{{ course.category.name }}</dd>
+            <dd class="col-sm-8"><a routerLink="/courses" [queryParams]="{ categoria: course.category.slug }">{{ course.category.name }}<span class="visually-hidden">: ver outros cursos da categoria</span></a></dd>
           }
           @if (course.releaseDate) {
             <dt class="col-sm-4">Lançamento</dt>

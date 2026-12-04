@@ -27,6 +27,9 @@
               </h3>
               <p class="mb-1">{{ item.meaning }}</p>
               <p class="small text-body-secondary mb-0"><span class="fw-semibold">Exemplo:&nbsp;</span>{{ item.example }}</p>
+              @if (item.link) {
+                <p class="small mb-0 mt-1"><a [routerLink]="item.link.path">Ver no site: {{ item.link.label }}</a></p>
+              }
             </article>
           </li>
         }

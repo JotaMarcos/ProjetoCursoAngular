@@ -1,6 +1,10 @@
 <section class="text-center py-5">
     <p class="display-4 fw-bold text-body-secondary mb-2" aria-hidden="true">404</p>
     <h1 class="h3">Página não encontrada</h1>
-    <p class="text-body-secondary">O endereço acessado não existe ou foi removido.</p>
-    <a routerLink="/courses" class="btn btn-primary">Voltar para os cursos</a>
+    <p class="text-body-secondary">O endereço acessado não existe ou foi removido. Escolha por onde continuar:</p>
+    <nav aria-label="Atalhos" class="d-flex flex-wrap justify-content-center gap-2">
+        <a routerLink="/courses" class="btn btn-primary">Ver os cursos</a>
+        <a routerLink="/my-courses" class="btn btn-outline-primary">Meus cursos</a>
+        <a routerLink="/glossario" class="btn btn-outline-primary">Ajuda</a>
+    </nav>
 </section>

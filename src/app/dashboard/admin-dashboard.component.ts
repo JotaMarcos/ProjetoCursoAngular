@@ -65,14 +65,21 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   get categoryBars(): BarItem[] {
     return (this.data?.byCategory ?? []).filter(item => item.enrollments > 0)
-      .map(item => ({ label: item.name, value: item.enrollments, note: `${item.courses} ${item.courses === 1 ? 'curso' : 'cursos'}` }));
+      .map(item => ({
+        label: item.name,
+        value: item.enrollments,
+        note: `${item.courses} ${item.courses === 1 ? 'curso' : 'cursos'}`,
+        link: ['/courses'],
+        queryParams: { categoria: item.slug }
+      }));
   }
 
   get courseBars(): BarItem[] {
     return (this.data?.topCourses ?? []).map(item => ({
       label: item.name,
       value: item.students,
-      note: `${item.completionRate.toLocaleString('pt-BR')}% concluíram`
+      note: `${item.completionRate.toLocaleString('pt-BR')}% concluíram`,
+      link: ['/courses', item.id]
     }));
   }
 }
